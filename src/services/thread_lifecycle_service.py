@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 
-from src.database.connection import ChannelRepository, ThreadRepository, UserPermissionRepository
+from src.database.connection import ChannelRepository, ThreadRecord, ThreadRepository, UserPermissionRepository
 from src.discord_results import build_result, build_thread_result
 from src.errors import ApplicationInvariantError
 from src.events.commands import (
@@ -82,6 +82,10 @@ class ThreadLifecycleService:
         """Leave the current Discord context and prune unused IRC joins."""
         return await self._runner.run(command, lambda: self._leave_context(command), logger_=logger)
 
+    async def handle_deleted_discord_channel(self, discord_channel_id: int) -> None:
+        """Remove a confirmed deleted Discord context without command permissions."""
+        await self._delete_context(discord_channel_id)
+
     async def handle_set_enabled(self, command: SetThreadEnabledCommand) -> DiscordCommandResult:
         """Enable or disable observer output for the Discord context."""
         return await self._runner.run(command, lambda: self._set_context_enabled(command), logger_=logger)
@@ -141,17 +145,7 @@ class ThreadLifecycleService:
         if isinstance(thread, DiscordCommandResult):
             return thread
 
-        removed_channel_ids = sorted(
-            {channel.twitch_channel_id for channel in await self.channel_repository.list_channels_for_thread(thread.thread_id)}
-        )
-        part_candidate_channel_ids: list[str] = []
-        for twitch_channel_id in removed_channel_ids:
-            remaining_thread_ids = set(await self.channel_repository.list_thread_ids_by_twitch_channel_id(twitch_channel_id))
-            remaining_thread_ids.discard(thread.thread_id)
-            if not remaining_thread_ids:
-                part_candidate_channel_ids.append(twitch_channel_id)
-
-        deleted = await self.thread_repository.delete_by_discord_channel_id(command.discord_channel_id)
+        deleted = await self._delete_context(command.discord_channel_id)
         if deleted is None:
             return build_result(
                 self.localizer,
@@ -161,8 +155,30 @@ class ThreadLifecycleService:
                 ephemeral=True,
             )
 
+        return build_thread_result(
+            self.localizer,
+            "results.thread.left",
+            thread=thread,
+            style=DiscordResultStyle.SUCCESS,
+            ephemeral=False,
+            sources={"view": {"requester_id": command.requester_id}},
+        )
+
+    async def _delete_context(self, discord_channel_id: int) -> ThreadRecord | None:
+        thread = await self.thread_repository.get_by_discord_channel_id(discord_channel_id)
+        channels = [] if thread is None else await self.channel_repository.list_channels_for_thread(thread.thread_id)
+        deleted = await self.thread_repository.delete_by_discord_channel_id(discord_channel_id)
+        if deleted is None:
+            return None
+
+        # Persist deletion before network side effects, even when Twitch is unavailable.
+        await self._notify_tracked_channels_changed()
         part_candidate_logins: list[str] = []
-        for twitch_channel_id in part_candidate_channel_ids:
+        for twitch_channel_id in sorted({channel.twitch_channel_id for channel in channels}):
+            remaining_thread_ids = set(await self.channel_repository.list_thread_ids_by_twitch_channel_id(twitch_channel_id))
+            remaining_thread_ids.discard(deleted.thread_id)
+            if remaining_thread_ids:
+                continue
             try:
                 cached = self.twitch_api.get_cached_user_by_id(twitch_channel_id.strip())
                 if cached is not None:
@@ -173,7 +189,7 @@ class ThreadLifecycleService:
                 logger.warning(
                     "Could not resolve Twitch channel id=%s while leaving discord_channel_id=%s; skipping IRC PART.",
                     twitch_channel_id,
-                    command.discord_channel_id,
+                    discord_channel_id,
                 )
             else:
                 part_candidate_logins.append(twitch_user.login)
@@ -182,19 +198,11 @@ class ThreadLifecycleService:
 
         logger.debug(
             "Left Discord context discord_channel_id=%s owner_id=%s removed_twitch_channels=%s",
-            command.discord_channel_id,
-            command.requester_id,
-            removed_channel_ids,
+            discord_channel_id,
+            deleted.owner_id,
+            [channel.twitch_channel_id for channel in channels],
         )
-        await self._notify_tracked_channels_changed()
-        return build_thread_result(
-            self.localizer,
-            "results.thread.left",
-            thread=thread,
-            style=DiscordResultStyle.SUCCESS,
-            ephemeral=False,
-            sources={"view": {"requester_id": command.requester_id}},
-        )
+        return deleted
 
     async def _set_context_enabled(self, command: SetThreadEnabledCommand) -> DiscordCommandResult:
         thread = await self._guards.require_permission(

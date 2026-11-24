@@ -38,6 +38,15 @@ It stores:
 
 Most other tables hang off `thread_id`.
 
+Deleting a context cascades to its subscriptions, tracked users, patterns and
+scopes, replies, adapter events/actions, permissions, and message associations.
+The repository also removes its pending device flow and source-context support
+tickets in the same transaction. Its linked Twitch account and global channel
+state are deleted only when no remaining context references them. Shared message
+history and Twitch user metadata are retained. See
+[Deleted Discord contexts](architecture.md#deleted-discord-contexts) for detection
+and retry behavior.
+
 ## Twitch identity and auth
 
 ### `twitch_account`

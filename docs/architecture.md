@@ -85,6 +85,33 @@ This is the main runtime reference for the Twitch Observer.
 Read-only Discord UI flows use `DiscordUIQueryBundle` query services instead of
 reading repositories directly from the Discord adapter.
 
+### Deleted Discord contexts
+
+Tracking and runtime-result delivery send directly to their Discord target,
+using a partial messageable when the channel is not cached. If that send fails
+with Discord's `Unknown Channel` response (10003), the adapter calls the existing
+`ThreadLifecycleService` cleanup flow without command permission checks. Other
+errors, including missing permissions and temporary failures, preserve the
+configuration. The Discord error code is a fixed protocol value, not a runtime
+setting.
+
+There are no startup scans, periodic existence checks, or deletion-event
+handlers for this cleanup. It needs no additional requests or administrator
+permissions. A deleted context remains configured until a send attempt reports
+it missing. Twitch auto-replies that reach their Discord notification after
+sending may already have been sent before cleanup runs.
+
+Cleanup deletes the context and dependent configuration in one database
+transaction, including patterns, replies, event actions, permissions, message
+associations, pending logins, and source-context support tickets. Linked Twitch
+credentials and live-state rows are removed only when no other context uses
+them. Shared Twitch messages and user metadata remain available to other
+contexts. The service wakes the live monitor and leaves unused IRC channels.
+Prepared auto-replies recheck that their context still exists and is enabled
+immediately before each Twitch send, including authentication retries.
+Delayed message-match writes skip deleted contexts so stale buffered work does
+not fail a write batch for other contexts.
+
 Pattern and reply entries use:
 
 - a stable persisted internal pattern identifier for storage and relations

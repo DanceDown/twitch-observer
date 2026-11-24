@@ -215,6 +215,9 @@ class AutoReplyService:
         await self.tracking_notifier.reserve_tracking_delivery(thread_id=match.thread.thread_id)
 
     async def _send_reply_and_notify(self, delivery: _PatternAutoReplyDelivery) -> None:
+        thread = await self.thread_repository.get_by_thread_id(delivery.match.thread.thread_id)
+        if thread is None or not thread.enabled:
+            return
         sent_message_id = await self.twitch_api.send_chat_message(
             TwitchChatSendRequest(
                 access_token=delivery.account.access_token,

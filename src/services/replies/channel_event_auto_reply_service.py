@@ -243,7 +243,10 @@ class ChannelEventAutoReplyService:
         account: TwitchAccountRecord,
         metadata: _ChannelEventMetadata,
         rendered_message: str,
-    ) -> tuple[int, int]:
+    ) -> tuple[int, int] | None:
+        thread = await self.thread_repository.get_by_thread_id(context.thread.thread_id)
+        if thread is None or not thread.enabled:
+            return None
         sent_message_id = await self.twitch_api.send_chat_message(
             TwitchChatSendRequest(
                 access_token=account.access_token,

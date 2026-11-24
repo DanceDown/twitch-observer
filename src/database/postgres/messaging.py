@@ -105,9 +105,10 @@ class PostgresMessageRepository(MessageRepository):
                 await cursor.executemany(
                     """
                     INSERT INTO thread_message_match (thread_id, message_id)
-                    SELECT %s, message_id
-                    FROM message
-                    WHERE message_id = %s
+                    SELECT t.thread_id, m.message_id
+                    FROM thread AS t CROSS JOIN message AS m
+                    WHERE t.thread_id = %s AND m.message_id = %s
+                    FOR KEY SHARE OF t
                     ON CONFLICT (thread_id, message_id) DO NOTHING
                     """,
                     tuple((thread_id, self._resolve_message_id(event)) for thread_id, event in thread_matches),
@@ -124,9 +125,10 @@ class PostgresMessageRepository(MessageRepository):
             await cursor.execute(
                 """
                 INSERT INTO thread_message_match (thread_id, message_id)
-                SELECT %s, message_id
-                FROM message
-                WHERE message_id = %s
+                SELECT t.thread_id, m.message_id
+                FROM thread AS t CROSS JOIN message AS m
+                WHERE t.thread_id = %s AND m.message_id = %s
+                FOR KEY SHARE OF t
                 ON CONFLICT (thread_id, message_id) DO NOTHING
                 """,
                 (thread_id, self._resolve_message_id(event)),

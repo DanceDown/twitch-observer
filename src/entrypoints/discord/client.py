@@ -33,6 +33,8 @@ from .ui_data import DiscordUIDataProvider
 
 logger = logging.getLogger(__name__)
 
+DISCORD_UNKNOWN_CHANNEL_ERROR_CODE = 10003
+
 
 class ObserverDiscordClient(discord.Client):
     """Discord client hosting the application's slash commands."""
@@ -85,6 +87,13 @@ class ObserverDiscordClient(discord.Client):
         await self.tree.sync()
         logger.info("Synced global Discord commands: %s", ", ".join(command.name for command in self.tree.get_commands()))
 
+    async def _cleanup_unknown_channel(self, discord_channel_id: int) -> None:
+        """Preserve the original delivery error if cleanup itself fails."""
+        try:
+            await self._services.thread.handle_deleted_discord_channel(discord_channel_id)
+        except Exception:
+            logger.exception("Could not clean up deleted Discord channel_id=%s.", discord_channel_id)
+
     async def on_ready(self) -> None:
         """Remove stale guild-scoped command copies that previously caused duplicates."""
         if self._guild_commands_cleaned:
@@ -105,20 +114,32 @@ class ObserverDiscordClient(discord.Client):
     ) -> None:
         """Send a tracking embed to a Discord channel or DM."""
         _ = channel_login, thread_id
-        channel = self.get_channel(discord_channel_id)
-        messageable = (
-            channel
-            if isinstance(channel, discord.TextChannel | discord.Thread | discord.DMChannel)
-            else self.get_partial_messageable(discord_channel_id)
-        )
-        await send_embed_with_retries(
-            messageable,
+        await self._send_context_embed(
+            discord_channel_id,
             request=DiscordEmbedSendRequest(
                 embed=embed,
                 purpose="tracking embed",
                 max_attempts=self._config.discord_delivery_max_attempts,
             ),
         )
+
+    async def _send_context_embed(self, discord_channel_id: int, *, request: DiscordEmbedSendRequest) -> None:
+        """Send directly and clean up only when Discord reports an unknown channel."""
+        channel = self.get_channel(discord_channel_id)
+        messageable = (
+            channel
+            if isinstance(channel, discord.TextChannel | discord.Thread | discord.DMChannel)
+            else self.get_partial_messageable(discord_channel_id)
+        )
+        try:
+            await send_embed_with_retries(
+                messageable,
+                request=request,
+            )
+        except discord.NotFound as error:
+            if error.code == DISCORD_UNKNOWN_CHANNEL_ERROR_CODE:
+                await self._cleanup_unknown_channel(discord_channel_id)
+            raise
 
     async def set_status_text(self, text: str) -> None:
         """Update the bot's global Discord custom status text."""
@@ -144,15 +165,11 @@ class ObserverDiscordClient(discord.Client):
 
     async def send_channel_result(self, discord_channel_id: int, result) -> None:
         """Send a result embed to the originating Discord channel when possible."""
-        channel = self.get_channel(discord_channel_id)
-        if channel is None:
-            channel = await self.fetch_channel(discord_channel_id)
-        if isinstance(channel, discord.TextChannel | discord.Thread | discord.DMChannel):
-            await send_embed_with_retries(
-                channel,
-                request=DiscordEmbedSendRequest(
-                    embed=build_result_embed(result),
-                    purpose="runtime channel result",
-                    max_attempts=self._config.discord_delivery_max_attempts,
-                ),
-            )
+        await self._send_context_embed(
+            discord_channel_id,
+            request=DiscordEmbedSendRequest(
+                embed=build_result_embed(result),
+                purpose="runtime channel result",
+                max_attempts=self._config.discord_delivery_max_attempts,
+            ),
+        )
