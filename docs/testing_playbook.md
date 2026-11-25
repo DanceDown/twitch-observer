@@ -278,6 +278,12 @@ Expected message families:
 4. Add ping with user scope = only selected.
 5. Add ping with priority set.
 6. Edit one ping: text, mode, color, priority, scopes.
+   Also toggle Exact Match and switch between normal, personal sub/resub, and
+   both message types. Save and reopen; check the stored settings, change
+   confirmation, and `/show pings`. Confirm that a higher-priority filtered rule
+   does not prevent a lower-priority eligible rule from matching. Verify Exact
+   Match and anchored regex with an incoming space-plus-`U+034F` suffix; interior
+   characters and visible accents must remain intact.
 7. Disable one ping, disable again.
 8. Enable one ping, enable again.
 9. Remove one ping, remove again.

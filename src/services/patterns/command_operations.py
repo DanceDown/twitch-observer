@@ -69,6 +69,8 @@ async def add_pattern(
         offline_state=command.offline_state.value,
         is_regex=command.is_regex,
         case_sensitive=command.case_sensitive,
+        exact_match=command.exact_match,
+        message_type=command.message_type.value,
     )
     existing = await pattern_repository.find_exact_pattern(
         PatternExactQuery(
@@ -101,6 +103,8 @@ async def add_pattern(
                     user_scope_mode=command.user_scope_mode,
                     sub_state=command.sub_state,
                     offline_state=command.offline_state,
+                    exact_match=command.exact_match,
+                    message_type=command.message_type,
                 )
             ),
         ),
@@ -276,6 +280,8 @@ async def edit_pattern(
     new_sub_state = pattern.sub_state if command.sub_state is None else command.sub_state.value
     new_offline_state = pattern.offline_state if command.offline_state is None else command.offline_state.value
     new_case_sensitive = pattern.case_sensitive if command.case_sensitive is None else command.case_sensitive
+    new_exact_match = pattern.exact_match if command.exact_match is None else command.exact_match
+    new_message_type = pattern.message_type if command.message_type is None else command.message_type.value
     if command.clear_color:
         new_color = None
     elif command.color is None:
@@ -311,6 +317,8 @@ async def edit_pattern(
         offline_state=new_offline_state,
         is_regex=new_is_regex,
         case_sensitive=new_case_sensitive,
+        exact_match=new_exact_match,
+        message_type=new_message_type,
     )
     existing = await pattern_repository.find_exact_pattern(
         PatternExactQuery(

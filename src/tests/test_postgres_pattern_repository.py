@@ -108,6 +108,8 @@ async def test_postgres_pattern_repository_maps_chat_match_seeds() -> None:
                     True,
                     9,
                     True,
+                    False,
+                    "both",
                 )
             ]
         )
@@ -174,6 +176,9 @@ async def test_postgres_pattern_repository_hydrates_chat_match_candidates() -> N
                     "pong",
                     True,
                     False,
+                    False,
+                    "both",
+                    False,
                 )
             ]
         )
@@ -234,6 +239,8 @@ async def test_postgres_pattern_repository_repairs_desynced_pattern_sequence_and
                 None,
                 False,
                 0,
+                False,
+                "both",
             )
         ]
     )

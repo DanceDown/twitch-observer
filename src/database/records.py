@@ -160,6 +160,8 @@ class PatternRecord:
     priority: int
     reply_message: str | None = None
     reply_as_reply: bool = False
+    exact_match: bool = False
+    message_type: str = "both"
 
 
 @dataclass(slots=True, frozen=True)
@@ -175,6 +177,8 @@ class PatternDefinition:
     offline_state: str
     is_regex: bool
     case_sensitive: bool
+    exact_match: bool = False
+    message_type: str = "both"
 
 
 @dataclass(slots=True, frozen=True)
@@ -216,6 +220,7 @@ class ReplyRecord:
     reply_message: str
     reply_as_reply: bool
     disabled: bool
+    bypass_duplicates: bool = False
 
 
 @dataclass(slots=True, frozen=True)
@@ -229,6 +234,8 @@ class ChatPatternSeedRecord:
     case_sensitive: bool
     priority: int
     explicit_user_scope_match: bool
+    exact_match: bool = False
+    message_type: str = "both"
 
 
 @dataclass(slots=True, frozen=True)
@@ -265,6 +272,7 @@ class AdapterEventActionRecord:
     reply_as_reply: bool
     color: str | None
     disabled: bool
+    bypass_duplicates: bool = False
 
 
 @dataclass(slots=True, frozen=True)

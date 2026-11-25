@@ -181,6 +181,7 @@ async def open_pattern_reply_add_modal(
     default_pattern_id: int | None = None,
     default_message: str | None = None,
     default_reply_as_reply: bool = False,
+    default_bypass_duplicates: bool = False,
 ) -> None:
     """Open the modal that attaches an auto-reply to a pattern."""
     patterns = await context.data_provider.list_patterns(interaction.channel_id)
@@ -207,6 +208,7 @@ async def open_pattern_reply_add_modal(
             default_pattern_id=resolved_pattern_id,
             default_message=default_message,
             default_reply_as_reply=default_reply_as_reply,
+            default_bypass_duplicates=default_bypass_duplicates,
         )
     )
 
@@ -217,6 +219,7 @@ async def open_event_reply_add_modal(
     context: ReplyFlowContext,
     default_event_id: int | None = None,
     default_message: str | None = None,
+    default_bypass_duplicates: bool = False,
 ) -> None:
     """Open the modal that attaches an auto-reply to a live/offline event."""
     adapter_events = await context.data_provider.list_adapter_events(interaction.channel_id)
@@ -237,6 +240,7 @@ async def open_event_reply_add_modal(
                 language=language,
             ),
             adapter_events=adapter_events,
+            default_bypass_duplicates=default_bypass_duplicates,
             default_event_id=default_event_id,
             default_message=default_message,
         )

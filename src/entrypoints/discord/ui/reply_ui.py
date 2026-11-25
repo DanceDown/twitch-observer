@@ -79,6 +79,7 @@ class PatternReplyAddModal(discord.ui.Modal):
         default_pattern_id: int | None = None,
         default_message: str | None = None,
         default_reply_as_reply: bool = False,
+        default_bypass_duplicates: bool = False,
     ) -> None:
         """Create the modal used to add or edit a pattern auto-reply."""
         super().__init__(
@@ -166,6 +167,20 @@ class PatternReplyAddModal(discord.ui.Modal):
         self.add_item(self.message)
         self.add_item(self.pattern)
         self.add_item(self.mode)
+        self.bypass_duplicates = discord.ui.Label(
+            text=context.localizer.text("discord.reply_ui.pattern_add.bypass_duplicates_label", language=context.language),
+            component=discord.ui.CheckboxGroup(
+                required=False,
+                options=[
+                    discord.CheckboxGroupOption(
+                        label=context.localizer.text("discord.reply_ui.pattern_add.bypass_duplicates_option", language=context.language),
+                        value="bypass_duplicates",
+                        default=default_bypass_duplicates,
+                    )
+                ],
+            ),
+        )
+        self.add_item(self.bypass_duplicates)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         """Dispatch creation of a pattern-bound auto-reply."""
@@ -179,6 +194,7 @@ class PatternReplyAddModal(discord.ui.Modal):
                 pattern_id=pattern_id,
                 message=normalize_optional_text(self.message.value),
                 reply_as_reply=self.mode.component.value == "reply",
+                bypass_duplicates="bypass_duplicates" in self.bypass_duplicates.component.values,
             ),
         )
         await complete_bound_result(interaction, bound_message=self._context.bound_message, result=result)
@@ -194,6 +210,7 @@ class EventReplyAddModal(discord.ui.Modal):
         adapter_events: list[AdapterEventPresentation],
         default_event_id: int | None = None,
         default_message: str | None = None,
+        default_bypass_duplicates: bool = False,
     ) -> None:
         """Create the modal used to add a live/offline auto-reply."""
         super().__init__(
@@ -267,6 +284,20 @@ class EventReplyAddModal(discord.ui.Modal):
         )
         self.add_item(self.message)
         self.add_item(self.adapter_event)
+        self.bypass_duplicates = discord.ui.Label(
+            text=context.localizer.text("discord.reply_ui.event_add.bypass_duplicates_label", language=context.language),
+            component=discord.ui.CheckboxGroup(
+                required=False,
+                options=[
+                    discord.CheckboxGroupOption(
+                        label=context.localizer.text("discord.reply_ui.event_add.bypass_duplicates_option", language=context.language),
+                        value="bypass_duplicates",
+                        default=default_bypass_duplicates,
+                    )
+                ],
+            ),
+        )
+        self.add_item(self.bypass_duplicates)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         """Dispatch creation of a live/offline auto-reply action."""
@@ -280,6 +311,7 @@ class EventReplyAddModal(discord.ui.Modal):
                 adapter_event_id=adapter_event_id,
                 message=normalize_optional_text(self.message.value),
                 reply_as_reply=False,
+                bypass_duplicates="bypass_duplicates" in self.bypass_duplicates.component.values,
             ),
         )
         await complete_bound_result(interaction, bound_message=self._context.bound_message, result=result)

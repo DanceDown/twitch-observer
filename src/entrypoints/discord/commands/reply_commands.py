@@ -53,6 +53,7 @@ def register_reply_commands(
             pattern_id="reply.pattern.add.options.pattern_id",
             message="reply.pattern.add.options.message",
             reply_as_reply="reply.pattern.add.options.reply_as_reply",
+            bypass_duplicates="reply.pattern.add.options.bypass_duplicates",
         )
     )
     async def reply_pattern_add(
@@ -61,12 +62,14 @@ def register_reply_commands(
         pattern_id: int | None = None,
         message: str | None = None,
         reply_as_reply: bool = False,
+        bypass_duplicates: bool = False,
     ) -> None:
         await _handle_reply_pattern_add(
             interaction,
             pattern_id=pattern_id,
             message=message,
             reply_as_reply=reply_as_reply,
+            bypass_duplicates=bypass_duplicates,
             context=context,
         )
 
@@ -76,17 +79,20 @@ def register_reply_commands(
             localizer,
             event_id="reply.event.add.options.event_id",
             message="reply.event.add.options.message",
+            bypass_duplicates="reply.event.add.options.bypass_duplicates",
         )
     )
     async def reply_event_add(
         interaction: discord.Interaction,
         event_id: int | None = None,
         message: str | None = None,
+        bypass_duplicates: bool = False,
     ) -> None:
         await _handle_reply_event_add(
             interaction,
             event_id=event_id,
             message=message,
+            bypass_duplicates=bypass_duplicates,
             context=context,
         )
 
@@ -165,6 +171,7 @@ async def _handle_reply_pattern_add(
     pattern_id: int | None,
     message: str | None,
     reply_as_reply: bool,
+    bypass_duplicates: bool = False,
     context: ReplyFlowContext,
 ) -> None:
     if interaction.channel_id is None:
@@ -180,6 +187,7 @@ async def _handle_reply_pattern_add(
             default_pattern_id=pattern_id,
             default_message=normalized_message or None,
             default_reply_as_reply=reply_as_reply,
+            default_bypass_duplicates=bypass_duplicates,
         )
         return
     resolved_pattern_id = await resolve_pattern_identifier(context.data_provider, interaction.channel_id, pattern_id)
@@ -191,6 +199,7 @@ async def _handle_reply_pattern_add(
             pattern_id=resolved_pattern_id,
             message=normalized_message,
             reply_as_reply=reply_as_reply,
+            bypass_duplicates=bypass_duplicates,
         ),
     )
     await send_initial_result(interaction, result)
@@ -201,6 +210,7 @@ async def _handle_reply_event_add(
     *,
     event_id: int | None,
     message: str | None,
+    bypass_duplicates: bool = False,
     context: ReplyFlowContext,
 ) -> None:
     if interaction.channel_id is None:
@@ -215,6 +225,7 @@ async def _handle_reply_event_add(
             context=context,
             default_event_id=event_id,
             default_message=normalized_message or None,
+            default_bypass_duplicates=bypass_duplicates,
         )
         return
     result = await dispatch_add_channel_event_reply(
@@ -225,6 +236,7 @@ async def _handle_reply_event_add(
             adapter_event_id=event_id,
             message=normalized_message,
             reply_as_reply=False,
+            bypass_duplicates=bypass_duplicates,
         ),
     )
     await send_initial_result(interaction, result)

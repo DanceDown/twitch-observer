@@ -125,12 +125,15 @@ CREATE TABLE pattern (
     offline_state        OFFLINE_STATE_ENUM NOT NULL DEFAULT 'both',
     is_regex             BOOLEAN NOT NULL DEFAULT FALSE,
     case_sensitive       BOOLEAN NOT NULL DEFAULT FALSE,
+    exact_match          BOOLEAN NOT NULL DEFAULT FALSE,
+    message_type         TEXT NOT NULL DEFAULT 'both',
     color                TEXT,
     disabled             BOOLEAN NOT NULL DEFAULT FALSE,
     priority             SMALLINT NOT NULL DEFAULT 0,
     CONSTRAINT uniq_pattern_thread_internal_id UNIQUE (thread_id, pattern_id),
     CONSTRAINT chk_pattern_color_format CHECK (color IS NULL OR color ~ '^#[0-9A-Fa-f]{6}$'),
-    CONSTRAINT chk_pattern_priority_range CHECK (priority BETWEEN 0 AND 9)
+    CONSTRAINT chk_pattern_priority_range CHECK (priority BETWEEN 0 AND 9),
+    CONSTRAINT chk_pattern_message_type CHECK (message_type IN ('both', 'normal', 'subscription'))
 );
 
 CREATE INDEX idx_pattern_thread_scope_mode
@@ -188,6 +191,7 @@ CREATE TABLE reply (
     reply_message     TEXT NOT NULL,
     reply_as_reply    BOOLEAN NOT NULL DEFAULT FALSE,
     disabled          BOOLEAN NOT NULL DEFAULT FALSE,
+    bypass_duplicates BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (thread_id, pattern_id),
     CONSTRAINT fk_reply_pattern
         FOREIGN KEY (thread_id, pattern_id)
@@ -228,6 +232,7 @@ CREATE TABLE adapter_event_action (
     reply_as_reply      BOOLEAN NOT NULL DEFAULT FALSE,
     color               TEXT,
     disabled            BOOLEAN NOT NULL DEFAULT FALSE,
+    bypass_duplicates   BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (event_id, action_type),
     CONSTRAINT chk_adapter_event_action_type
         CHECK (action_type <> ''),

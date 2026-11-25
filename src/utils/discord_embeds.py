@@ -90,9 +90,24 @@ def build_result_embed(result: DiscordCommandResult) -> discord.Embed:
 def build_tracking_embed(request: TrackingEmbedRequest) -> discord.Embed:
     """Render one matched Twitch message as a Discord embed."""
     language = request.localizer.language_for_thread(request.thread)
+    subscription_header = ""
+    if request.event.message_kind == "usernotice" and request.event.notice_type in {"sub", "resub"}:
+        raw_month = request.event.raw_tags.get("msg-param-cumulative-months", "")
+        month = int(raw_month) if raw_month.isdigit() and int(raw_month) > 0 else None
+        kind = request.event.notice_type
+        header_key = (
+            f"discord.tracking_embed.subscription.{kind}_with_month" if month is not None else f"discord.tracking_embed.subscription.{kind}"
+        )
+        subscription_header = request.localizer.text(header_key, language=language, sources={"view": {"month": month}})
     embed = discord.Embed(
         title="",
-        description=escape_discord_preserving_links(request.event.content),
+        description=request.localizer.text(
+            "discord.tracking_embed.description",
+            language=language,
+            sources={
+                "view": {"subscription_header": subscription_header, "content": escape_discord_preserving_links(request.event.content)}
+            },
+        ),
         color=resolve_tracking_color(
             event=request.event,
             pattern=request.pattern,

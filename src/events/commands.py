@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .pattern_scopes import ChannelScopeMode, OfflineScope, SubscriptionScope, UserScopeMode
+from .pattern_scopes import ChannelScopeMode, MessageTypeScope, OfflineScope, SubscriptionScope, UserScopeMode
 from .twitch_events import StreamEventKind
 
 
@@ -115,6 +115,8 @@ class AddPatternCommand:
     color: str | None
     disabled: bool
     priority: int | None
+    exact_match: bool = False
+    message_type: MessageTypeScope = MessageTypeScope.BOTH
 
 
 @dataclass(slots=True, frozen=True)
@@ -155,6 +157,8 @@ class EditPatternCommand:
     color: str | None
     clear_color: bool
     priority: int | None
+    exact_match: bool | None = None
+    message_type: MessageTypeScope | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -182,6 +186,7 @@ class AddPatternReplyCommand:
     pattern_id: int
     message: str
     reply_as_reply: bool
+    bypass_duplicates: bool = False
 
 
 @dataclass(slots=True, frozen=True)
@@ -212,6 +217,7 @@ class AddChannelEventReplyCommand:
     adapter_event_id: int
     message: str
     reply_as_reply: bool
+    bypass_duplicates: bool = False
 
 
 @dataclass(slots=True, frozen=True)

@@ -664,11 +664,20 @@
       },
       "added_pattern": {
         "title": "Auto-Reply Added",
-        "body": "<@{RAW:view.user_id}> attached an auto-reply to ping number #`{CODE:view.id}` <a:yo:1497686448717959369>\nMode: `{CODE:view.mode}`\nMessage: `{CODE:view.message}`",
+        "body": "<@{RAW:view.user_id}> attached an auto-reply to ping number #`{CODE:view.id}` <a:yo:1497686448717959369>\nMode: `{CODE:view.mode}`\nMessage: `{CODE:view.message}`\nBypass duplicates: `{CODE:view.bypass_duplicates}`",
         "footer": "",
         "mode": {
           "message": "Normal Twitch message",
           "reply": "Reply to the matched message"
+        },
+        "placeholders": {
+          "view.bypass_duplicates": {
+            "lookup": "results.reply.added_pattern.bypass_duplicates_values"
+          }
+        },
+        "bypass_duplicates_values": {
+          "true": "Yes",
+          "false": "No"
         }
       },
       "none_configured": {
@@ -710,8 +719,17 @@
       "unsupported_event": "Only live and offline events from watched Twitch channels fit here <:oopsie:1497720439810687006>",
       "added_event": {
         "title": "Auto-Reply Added",
-        "body": "<@{RAW:view.user_id}> added an auto-reply for [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login}) on `{CODE:view.state}` <a:yo:1497686448717959369>\nMessage: `{CODE:view.message}`",
-        "footer": ""
+        "body": "<@{RAW:view.user_id}> added an auto-reply for [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login}) on `{CODE:view.state}` <a:yo:1497686448717959369>\nMessage: `{CODE:view.message}`\nBypass duplicates: `{CODE:view.bypass_duplicates}`",
+        "footer": "",
+        "placeholders": {
+          "view.bypass_duplicates": {
+            "lookup": "results.reply.added_event.bypass_duplicates_values"
+          }
+        },
+        "bypass_duplicates_values": {
+          "true": "Yes",
+          "false": "No"
+        }
       },
       "none_configured_event": {
         "title": "No Auto-Reply",
@@ -755,8 +773,8 @@
       },
       "pattern_add_empty_message": "Enter a reply message first <:oopsie:1497720439810687006>",
       "event_add_empty_message": "Enter a reply message first <:oopsie:1497720439810687006>",
-      "pattern_add_message_too_long": "Twitch messages may be at most 500 characters <a:OhNo:1497685055948980306>",
-      "event_add_message_too_long": "Twitch messages may be at most 500 characters <a:OhNo:1497685055948980306>",
+      "pattern_add_message_too_long": "This reply may contain at most {view.max_length} characters, including space reserved for duplicate bypass <a:OhNo:1497685055948980306>",
+      "event_add_message_too_long": "This event reply may contain at most {view.max_length} characters, including space reserved for duplicate bypass <a:OhNo:1497685055948980306>",
       "pattern_action_unsupported": "This action is not supported <:oopsie:1497720439810687006>",
       "event_action_unsupported": "This action is not supported <:oopsie:1497720439810687006>"
     },
@@ -1068,7 +1086,32 @@
           "case_sensitive_yes": "Case-Sensitive: `Yes`",
           "case_sensitive_no": "Case-Sensitive: `No`",
           "custom_color": "Custom color: `{CODE:view.color}`",
-          "priority": "Priority: `{CODE:view.priority}`"
+          "priority": "Priority: `{CODE:view.priority}`",
+          "exact_match": {
+            "template": "Exact match: `{CODE:view.enabled}`",
+            "placeholders": {
+              "view.enabled": {
+                "lookup": "results.pattern.added_result.summary.exact_match.values_view_enabled"
+              }
+            },
+            "values_view_enabled": {
+              "true": "Yes",
+              "false": "No"
+            }
+          },
+          "message_type": {
+            "template": "Message type: `{CODE:view.value}`",
+            "placeholders": {
+              "view.value": {
+                "lookup": "results.pattern.added_result.summary.message_type.values_view_value"
+              }
+            },
+            "values_view_value": {
+              "both": "Both",
+              "normal": "Normal messages only",
+              "subscription": "Personal sub/resub messages only"
+            }
+          }
         }
       },
       "removed_result": {
@@ -1210,7 +1253,47 @@
           "case_sensitive": "Case-Sensitive: from `{CODE:view.before}` to `{CODE:view.after}`",
           "color": "Color: from `{CODE:view.before}` to `{CODE:view.after}`",
           "priority": "Priority: from `{CODE:view.before}` to `{CODE:view.after}`",
-          "color_inherited": "Inherited automatically"
+          "color_inherited": "Inherited automatically",
+          "exact_match": {
+            "template": "Exact match: `{CODE:view.before}` → `{CODE:view.after}`",
+            "placeholders": {
+              "view.before": {
+                "lookup": "results.pattern.updated_result.summary.exact_match.values_view_before"
+              },
+              "view.after": {
+                "lookup": "results.pattern.updated_result.summary.exact_match.values_view_after"
+              }
+            },
+            "values_view_before": {
+              "true": "Yes",
+              "false": "No"
+            },
+            "values_view_after": {
+              "true": "Yes",
+              "false": "No"
+            }
+          },
+          "message_type": {
+            "template": "Message type: `{CODE:view.before}` → `{CODE:view.after}`",
+            "placeholders": {
+              "view.before": {
+                "lookup": "results.pattern.updated_result.summary.message_type.values_view_before"
+              },
+              "view.after": {
+                "lookup": "results.pattern.updated_result.summary.message_type.values_view_after"
+              }
+            },
+            "values_view_before": {
+              "both": "Both",
+              "normal": "Normal messages only",
+              "subscription": "Personal sub/resub messages only"
+            },
+            "values_view_after": {
+              "both": "Both",
+              "normal": "Normal messages only",
+              "subscription": "Personal sub/resub messages only"
+            }
+          }
         }
       },
       "not_joined": {
@@ -1438,7 +1521,32 @@
         "item_prefix": "- "
       },
       "section": "**Pings**\n{RAW:view.section_body}",
-      "empty": "No pings are saved yet <a:OhNo:1497685055948980306>"
+      "empty": "No pings are saved yet <a:OhNo:1497685055948980306>",
+      "exact_match": {
+        "template": "Exact match: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.pattern.exact_match.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Yes",
+          "false": "No"
+        }
+      },
+      "message_type": {
+        "template": "Message type: `{CODE:view.value}`",
+        "placeholders": {
+          "view.value": {
+            "lookup": "show.pattern.message_type.values_view_value"
+          }
+        },
+        "values_view_value": {
+          "both": "Both",
+          "normal": "Normal messages only",
+          "subscription": "Personal sub/resub messages only"
+        }
+      }
     },
     "reply": {
       "line": "Ping #`{CODE:view.id}`",
@@ -1455,7 +1563,19 @@
           }
         }
       },
-      "row": "- {RAW:view.head}{RAW:view.details}"
+      "row": "- {RAW:view.head}{RAW:view.details}",
+      "bypass_duplicates": {
+        "template": "Bypass duplicates: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.reply.bypass_duplicates.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Yes",
+          "false": "No"
+        }
+      }
     },
     "event_reply": {
       "line": "Event `{CODE:view.state}`",
@@ -1473,7 +1593,19 @@
           }
         }
       },
-      "row": "- {RAW:view.head}{RAW:view.details}"
+      "row": "- {RAW:view.head}{RAW:view.details}",
+      "bypass_duplicates": {
+        "template": "Bypass duplicates: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.event_reply.bypass_duplicates.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Yes",
+          "false": "No"
+        }
+      }
     },
     "account": {
       "linked": "This channel is connected with [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login})",
@@ -1712,6 +1844,11 @@
             "both": "Live and offline",
             "online": "Live only",
             "offline": "Offline only"
+          },
+          "message_type": {
+            "both": "Both",
+            "normal": "Normal messages only",
+            "subscription": "Personal sub/resub messages only"
           }
         },
         "add": {
@@ -1728,7 +1865,9 @@
             "case_sensitive": "Case-sensitive matching.",
             "color": "Hex color.",
             "priority": "Priority from 0 to 9.",
-            "disabled": "Create as disabled."
+            "disabled": "Create as disabled.",
+            "exact_match": "Require the entire message to match.",
+            "message_type": "Filter normal or personal sub/resub messages."
           }
         },
         "edit": {
@@ -1746,7 +1885,9 @@
             "case_sensitive": "New case-sensitive setting.",
             "color": "New hex color.",
             "clear_color": "Clear existing color.",
-            "priority": "New priority from 0 to 9."
+            "priority": "New priority from 0 to 9.",
+            "exact_match": "Require the entire message to match.",
+            "message_type": "Filter normal or personal sub/resub messages."
           }
         },
         "remove": {
@@ -1777,7 +1918,8 @@
             "options": {
               "pattern_id": "Pattern ID or display number.",
               "message": "Reply text.",
-              "reply_as_reply": "Send as Twitch threaded reply."
+              "reply_as_reply": "Send as Twitch threaded reply.",
+              "bypass_duplicates": "Allow identical consecutive replies."
             }
           },
           "remove": {
@@ -1805,7 +1947,8 @@
             "description": "Add an auto-reply for one live or offline event.",
             "options": {
               "event_id": "Adapter event ID.",
-              "message": "Reply text."
+              "message": "Reply text.",
+              "bypass_duplicates": "Allow identical consecutive replies."
             }
           },
           "remove": {
@@ -1919,7 +2062,14 @@
     },
     "tracking_embed": {
       "footer_channel": "Channel: {RAW:view.channel_name}",
-      "reply_field": "Reply"
+      "reply_field": "Reply",
+      "description": "{RAW:view.subscription_header}{RAW:view.content}",
+      "subscription": {
+        "sub": "**Subscription message**\n\n",
+        "resub": "**Resubscription message**\n\n",
+        "sub_with_month": "**Subscription message · Month {view.month}**\n\n",
+        "resub_with_month": "**Resubscription message · Month {view.month}**\n\n"
+      }
     },
     "channel_event_reply_embed": {
       "title": "",
@@ -2366,7 +2516,10 @@
         "sub_state_non_subs": "Non-subscribers only",
         "offline_state_both": "Online and offline",
         "offline_state_online": "Only while live",
-        "offline_state_offline": "Only while offline"
+        "offline_state_offline": "Only while offline",
+        "message_type_both": "Both",
+        "message_type_normal": "Normal messages only",
+        "message_type_subscription": "Personal sub/resub messages only"
       },
       "basics": {
         "title": "Ping Basics",
@@ -2374,10 +2527,11 @@
         "pattern_text_placeholder": "e.g. your name",
         "mode_label": "How should it match?",
         "extra_options_label": "Extra options",
-        "extra_options_description": "Turn this on only when upper/lowercase should matter.",
+        "extra_options_description": "Choose case sensitivity and whether the entire message must match.",
         "case_sensitive_option": "Case sensitive",
         "color_label": "Color",
-        "color_placeholder": "e.g. #9146FF"
+        "color_placeholder": "e.g. #9146FF",
+        "exact_match_option": "Exact match"
       },
       "channels": {
         "title": "Where Should It Match?",
@@ -2404,7 +2558,8 @@
         "sub_state_label": "Who should count as a match?",
         "offline_state_label": "When should it trigger?",
         "priority_label": "Priority",
-        "priority_placeholder": "Leave empty to keep the default order"
+        "priority_placeholder": "Leave empty to keep the default order",
+        "message_type_label": "Message type"
       },
       "selection": {
         "choose_title": "Choose Ping",
@@ -2472,6 +2627,31 @@
               "separator": "\n"
             }
           }
+        },
+        "exact_match": {
+          "template": "Exact match: `{CODE:view.enabled}`",
+          "placeholders": {
+            "view.enabled": {
+              "lookup": "discord.pattern_ui.create_embed.exact_match.values_view_enabled"
+            }
+          },
+          "values_view_enabled": {
+            "true": "Yes",
+            "false": "No"
+          }
+        },
+        "message_type": {
+          "template": "Message type: `{CODE:view.value}`",
+          "placeholders": {
+            "view.value": {
+              "lookup": "discord.pattern_ui.create_embed.message_type.values_view_value"
+            }
+          },
+          "values_view_value": {
+            "both": "Both",
+            "normal": "Normal messages only",
+            "subscription": "Personal sub/resub messages only"
+          }
         }
       },
       "edit_embed": {
@@ -2484,6 +2664,31 @@
               "item_format": "{RAW:item}",
               "separator": "\n"
             }
+          }
+        },
+        "exact_match": {
+          "template": "Exact match: `{CODE:view.enabled}`",
+          "placeholders": {
+            "view.enabled": {
+              "lookup": "discord.pattern_ui.edit_embed.exact_match.values_view_enabled"
+            }
+          },
+          "values_view_enabled": {
+            "true": "Yes",
+            "false": "No"
+          }
+        },
+        "message_type": {
+          "template": "Message type: `{CODE:view.value}`",
+          "placeholders": {
+            "view.value": {
+              "lookup": "discord.pattern_ui.edit_embed.message_type.values_view_value"
+            }
+          },
+          "values_view_value": {
+            "both": "Both",
+            "normal": "Normal messages only",
+            "subscription": "Personal sub/resub messages only"
           }
         }
       }
@@ -2512,7 +2717,9 @@
         "mode_message": "Send as normal chat message",
         "mode_reply": "Reply to the matched message",
         "example_name": "Name",
-        "untitled_pattern": "Untitled ping"
+        "untitled_pattern": "Untitled ping",
+        "bypass_duplicates_label": "Bypass duplicates",
+        "bypass_duplicates_option": "Append an invisible character to identical repeats"
       },
       "event_add": {
         "title": "Add Event Auto-Reply",
@@ -2527,7 +2734,9 @@
           "live": "Live",
           "offline": "Offline"
         },
-        "event_label": "{view.channel} {view.state}"
+        "event_label": "{view.channel} {view.state}",
+        "bypass_duplicates_label": "Bypass duplicates",
+        "bypass_duplicates_option": "Append an invisible character to identical repeats"
       },
       "action": {
         "remove_title": "Remove Auto-Reply",

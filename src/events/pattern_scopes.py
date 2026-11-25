@@ -37,3 +37,11 @@ class OfflineScope(StrEnum):
     BOTH = "both"
     OFFLINE = "offline"
     ONLINE = "online"
+
+
+class MessageTypeScope(StrEnum):
+    """Filter normal chat versus personal subscription messages."""
+
+    BOTH = "both"
+    NORMAL = "normal"
+    SUBSCRIPTION = "subscription"

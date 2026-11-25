@@ -133,6 +133,8 @@ Supported rule settings:
 - subscriber scope
 - stream state scope
 - case sensitivity
+- exact match (`exact_match`): the entire message must match, for literal text and regex
+- message type (`message_type`): `both`, `normal`, or `subscription` (personal sub/resub messages only)
 - custom color
 - priority (`0`..`9`, optional)
 
@@ -142,6 +144,21 @@ White (`#ffffff`) is an explicit color override.
 
 Direct edits preserve the saved color when `color` is omitted. Use
 `clear_color:true` to remove it.
+
+The Basics form includes Exact Match beside Case Sensitive. Options includes
+the message-type filter beside the subscriber and live/offline filters. The
+subscriber filter describes the sender's badge; it is independent of the new
+message-type filter. `/ping add` and `/ping edit` accept both settings directly.
+Edits preserve either setting when omitted. The editor, save confirmations,
+change summaries, and `/show pings` display them. Automatic creation priority
+also accounts for exact matching and a restricted message type.
+
+For sub/resub messages, only the user's personal text is matched and forwarded.
+The Discord embed adds a localized sub/resub heading and cumulative subscription
+month when Twitch supplies it. Gift notices, raids, and notices without personal
+text do not enter the chat-message pipeline. Known invisible duplicate suffixes
+are ignored for matching, including Exact Match and anchored regexes; stored
+source text is preserved.
 
 ### `/reply`
 
@@ -157,6 +174,17 @@ Behavior:
 - pattern-bound replies support message mode and reply-to-message mode
 - event-bound replies target configured live/offline triggers
 - one pattern has at most one pattern-bound reply
+- `bypass_duplicates` is available for both pattern and event replies, as a
+  Boolean command option and a checkbox in their Add forms; it defaults to false
+- when enabled, an identical consecutive auto-reply from the same Twitch sender
+  in the same target channel receives a space plus `U+034F`; consecutive identical
+  replies alternate between plain and suffixed text, while a different text
+  resets the sequence
+- only successful sends update this memory; failed attempts and authentication
+  retries do not skip a step, and replies to different channels/users are independent
+- the setting appears in the Add confirmation and `/show auto_replies`
+- duplicate bypass reserves two of Twitch's 500 message characters, leaving 498
+  characters for the template; rendered messages are checked again before sending
 
 ### `/liveping`
 

@@ -26,8 +26,8 @@ from ..repositories import PatternRepository
 from ._utils import require_row
 from .database import PostgresDatabase
 
-PatternRow = tuple[int, int, str, str, str, str, str, bool, bool, str | None, bool, int]
-PatternSeedRow = tuple[int, int, str, bool, bool, int, bool]
+PatternRow = tuple[int, int, str, str, str, str, str, bool, bool, str | None, bool, int, bool, str]
+PatternSeedRow = tuple[int, int, str, bool, bool, int, bool, bool, str]
 HydratedCandidateRow = tuple[
     bool,
     int,
@@ -59,6 +59,9 @@ HydratedCandidateRow = tuple[
     str | None,
     bool | None,
     bool | None,
+    bool,
+    str,
+    bool | None,
 ]
 ScopeRow = tuple[int, str]
 
@@ -82,7 +85,7 @@ class PostgresPatternRepository(PatternRepository):
                 """
                 SELECT thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                        sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                       priority
+                       priority, exact_match, message_type
                 FROM pattern
                 WHERE thread_id = %s
                   AND regex = %s
@@ -92,6 +95,8 @@ class PostgresPatternRepository(PatternRepository):
                   AND offline_state = %s
                   AND is_regex = %s
                   AND case_sensitive = %s
+                  AND exact_match = %s
+                  AND message_type = %s
                 ORDER BY pattern_id
                 """,
                 (
@@ -103,6 +108,8 @@ class PostgresPatternRepository(PatternRepository):
                     definition.offline_state,
                     definition.is_regex,
                     definition.case_sensitive,
+                    definition.exact_match,
+                    definition.message_type,
                 ),
             )
             rows = await cursor.fetchall()
@@ -142,12 +149,12 @@ class PostgresPatternRepository(PatternRepository):
                 INSERT INTO pattern (
                     thread_id, regex, channel_scope_mode, user_scope_mode,
                     sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                    priority
+                    priority, exact_match, message_type
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                           sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                          priority
+                          priority, exact_match, message_type
                 """,
                 (
                     pattern.thread_id,
@@ -161,6 +168,8 @@ class PostgresPatternRepository(PatternRepository):
                     pattern.color,
                     pattern.disabled,
                     pattern.priority,
+                    definition.exact_match,
+                    definition.message_type,
                 ),
             )
             row = require_row(await cursor.fetchone(), operation="pattern.add_pattern")
@@ -222,7 +231,7 @@ class PostgresPatternRepository(PatternRepository):
                 WHERE thread_id = %s AND pattern_id = %s
                 RETURNING thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                           sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                          priority
+                          priority, exact_match, message_type
                 """,
                 (disabled, thread_id, pattern_id),
             )
@@ -246,7 +255,7 @@ class PostgresPatternRepository(PatternRepository):
                 WHERE thread_id = %s AND pattern_id = %s
                 RETURNING thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                           sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                          priority
+                          priority, exact_match, message_type
                 """,
                 (priority, thread_id, pattern_id),
             )
@@ -275,11 +284,13 @@ class PostgresPatternRepository(PatternRepository):
                     is_regex = %s,
                     case_sensitive = %s,
                     color = %s,
-                    priority = %s
+                    priority = %s,
+                    exact_match = %s,
+                    message_type = %s
                 WHERE thread_id = %s AND pattern_id = %s
                 RETURNING thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                           sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                          priority
+                          priority, exact_match, message_type
                 """,
                 (
                     definition.regex,
@@ -291,6 +302,8 @@ class PostgresPatternRepository(PatternRepository):
                     definition.case_sensitive,
                     pattern.color,
                     pattern.priority,
+                    definition.exact_match,
+                    definition.message_type,
                     pattern.thread_id,
                     pattern.pattern_id,
                 ),
@@ -341,7 +354,7 @@ class PostgresPatternRepository(PatternRepository):
                 """
                 SELECT thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                        sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                       priority
+                       priority, exact_match, message_type
                 FROM pattern
                 WHERE thread_id = %s AND disabled = FALSE
                 ORDER BY priority DESC, pattern_id
@@ -372,7 +385,7 @@ class PostgresPatternRepository(PatternRepository):
                     CASE
                         WHEN p.user_scope_mode = 'only_selected' AND pus_selected.pattern_id IS NOT NULL THEN TRUE
                         ELSE FALSE
-                    END AS explicit_user_scope_match
+                    END AS explicit_user_scope_match, p.exact_match, p.message_type
                 FROM channel AS c
                 LEFT JOIN tracked_channel_state AS tcs
                   ON tcs.twitch_channel_id = c.twitch_channel_id
@@ -474,7 +487,8 @@ class PostgresPatternRepository(PatternRepository):
                     c.thread_id, c.twitch_channel_id, c.color, tcs.is_live, tcs.last_live_status_at,
                     p.thread_id, p.pattern_id, p.regex, p.channel_scope_mode, p.user_scope_mode,
                     p.sub_state, p.offline_state, p.is_regex, p.case_sensitive, p.color, p.disabled, p.priority,
-                    r.thread_id, r.pattern_id, r.reply_message, r.reply_as_reply, r.disabled
+                    r.thread_id, r.pattern_id, r.reply_message, r.reply_as_reply, r.disabled,
+                    p.exact_match, p.message_type, r.bypass_duplicates
                 FROM matched AS m
                 JOIN pattern AS p
                   ON p.thread_id = m.thread_id
@@ -509,7 +523,7 @@ class PostgresPatternRepository(PatternRepository):
                 """
                 SELECT thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                        sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                       priority
+                       priority, exact_match, message_type
                 FROM pattern
                 WHERE thread_id = %s AND pattern_id = %s
                 """,
@@ -534,7 +548,7 @@ class PostgresPatternRepository(PatternRepository):
                     """
                     SELECT thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                            sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                           priority
+                           priority, exact_match, message_type
                     FROM pattern
                     WHERE thread_id = %s
                     ORDER BY pattern_id
@@ -546,7 +560,7 @@ class PostgresPatternRepository(PatternRepository):
                     """
                     SELECT thread_id, pattern_id, regex, channel_scope_mode, user_scope_mode,
                            sub_state, offline_state, is_regex, case_sensitive, color, disabled,
-                           priority
+                           priority, exact_match, message_type
                     FROM pattern
                     WHERE thread_id = %s AND is_regex = %s
                     ORDER BY pattern_id
@@ -648,6 +662,8 @@ class PostgresPatternRepository(PatternRepository):
             color=row[9],
             disabled=row[10],
             priority=int(row[11]),
+            exact_match=row[12],
+            message_type=row[13],
         )
 
     @staticmethod
@@ -660,6 +676,8 @@ class PostgresPatternRepository(PatternRepository):
             case_sensitive=row[4],
             priority=int(row[5]),
             explicit_user_scope_match=bool(row[6]),
+            exact_match=row[7],
+            message_type=row[8],
         )
 
     @staticmethod
@@ -695,6 +713,8 @@ class PostgresPatternRepository(PatternRepository):
             color=row[22],
             disabled=row[23],
             priority=int(row[24]),
+            exact_match=row[30],
+            message_type=row[31],
         )
         reply = (
             None
@@ -705,6 +725,7 @@ class PostgresPatternRepository(PatternRepository):
                 reply_message=row[27],
                 reply_as_reply=row[28],
                 disabled=row[29],
+                bypass_duplicates=row[32],
             )
         )
         return ChatPatternCandidateRecord(

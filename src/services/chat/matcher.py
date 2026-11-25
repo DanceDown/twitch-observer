@@ -76,8 +76,11 @@ class ChatPatternMatcher:
         )
         matched_seeds: list[ChatPatternSeedRecord] = []
         matched_thread_ids: set[int] = set()
+        is_subscription = event.message_kind == "usernotice" and event.notice_type in {"sub", "resub"}
         for seed in seeds:
             if seed.thread_id in matched_thread_ids:
+                continue
+            if seed.message_type != "both" and (seed.message_type == "subscription") != is_subscription:
                 continue
             if not matches_pattern_content(seed, event, compile_cache=self.compile_cache):
                 continue

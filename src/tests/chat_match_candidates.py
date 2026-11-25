@@ -59,6 +59,8 @@ async def build_chat_match_seeds(
                 regex=pattern.regex,
                 is_regex=pattern.is_regex,
                 case_sensitive=pattern.case_sensitive,
+                exact_match=pattern.exact_match,
+                message_type=pattern.message_type,
                 priority=pattern.priority,
                 explicit_user_scope_match=explicit_user_scope_match,
             )

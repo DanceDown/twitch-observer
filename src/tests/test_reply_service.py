@@ -344,6 +344,7 @@ class InMemoryReplyRepository(ReplyRepository):
         pattern_id: int,
         reply_message: str,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> ReplyRecord | None:
         key = (thread_id, pattern_id)
         if key in self.replies_by_pattern:
@@ -353,6 +354,7 @@ class InMemoryReplyRepository(ReplyRepository):
             pattern_id=pattern_id,
             reply_message=reply_message,
             reply_as_reply=reply_as_reply,
+            bypass_duplicates=bypass_duplicates,
             disabled=False,
         )
         self.replies_by_pattern[key] = reply
@@ -531,6 +533,7 @@ class InMemoryAdapterEventActionRepository(AdapterEventActionRepository):
         action_type: str,
         message_template: str | None,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> AdapterEventActionRecord:
         existing = self.actions.get((event_id, action_type))
         record = AdapterEventActionRecord(
@@ -538,6 +541,7 @@ class InMemoryAdapterEventActionRepository(AdapterEventActionRepository):
             action_type=action_type,
             message_template=message_template,
             reply_as_reply=reply_as_reply,
+            bypass_duplicates=bypass_duplicates,
             color=None if existing is None else existing.color,
             disabled=False,
         )

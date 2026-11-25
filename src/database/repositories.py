@@ -495,6 +495,7 @@ class ReplyRepository:
         pattern_id: int,
         reply_message: str,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> ReplyRecord | None:  # pragma: no cover
         """Create or replace the auto-reply for one pattern."""
         raise NotImplementedError
@@ -590,6 +591,7 @@ class AdapterEventActionRepository:
         action_type: str,
         message_template: str | None,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> AdapterEventActionRecord:  # pragma: no cover
         """Create or update a follow-up action for an adapter event."""
         raise NotImplementedError

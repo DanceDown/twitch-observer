@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -34,6 +34,7 @@ from src.services.twitch_runtime import (
     safe_get_twitch_user_by_login,
 )
 from src.utils.discord_embeds import TrackingEmbedRequest
+from .message_sender import AutoReplyMessageSender
 
 if TYPE_CHECKING:
     from src.services.chat import ChatPatternMatch
@@ -69,6 +70,7 @@ class AutoReplyService:
     matcher: ChatPatternMatcher | None = None
     handled_messages: int = field(default=0, init=False)
     sent_replies: int = field(default=0, init=False)
+    message_sender: AutoReplyMessageSender = field(default_factory=AutoReplyMessageSender)
 
     def __post_init__(self) -> None:
         """Create the shared matcher when the caller did not inject one."""
@@ -218,7 +220,8 @@ class AutoReplyService:
         thread = await self.thread_repository.get_by_thread_id(delivery.match.thread.thread_id)
         if thread is None or not thread.enabled:
             return
-        sent_message_id = await self.twitch_api.send_chat_message(
+        sent_message_id, wire_message = await self.message_sender.send(
+            self.twitch_api,
             TwitchChatSendRequest(
                 access_token=delivery.account.access_token,
                 client_id=delivery.account.client_id,
@@ -226,12 +229,13 @@ class AutoReplyService:
                 broadcaster_id=delivery.event.broadcaster_id,
                 message=delivery.rendered_message,
                 reply_parent_message_id=(delivery.event.message_id if delivery.matching_reply.reply_as_reply else None),
-            )
+            ),
+            bypass_duplicates=delivery.matching_reply.bypass_duplicates,
         )
         sender_display_name = await self._resolve_account_display_name(delivery.account)
         await self.message_repository.save_bot_twitch_message(
             self._build_sent_message_event(
-                delivery=delivery,
+                delivery=replace(delivery, rendered_message=wire_message),
                 message_id=sent_message_id,
                 sender_display_name=sender_display_name,
             )

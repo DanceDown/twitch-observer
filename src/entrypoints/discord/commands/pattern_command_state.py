@@ -29,6 +29,8 @@ class PatternAddCommandOptions:
     color: str | None
     priority: int | None
     disabled: bool
+    exact_match: bool = False
+    message_type: discord.app_commands.Choice[str] | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -48,6 +50,8 @@ class PatternEditCommandOptions:
     color: str | None
     clear_color: bool
     priority: int | None
+    exact_match: bool | None = None
+    message_type: discord.app_commands.Choice[str] | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -106,6 +110,8 @@ def build_pattern_add_state(
         sub_state=options.sub_state.value if options.sub_state is not None else SubscriptionScope.ALL.value,
         offline_state=options.offline_state.value if options.offline_state is not None else OfflineScope.BOTH.value,
         case_sensitive=options.case_sensitive,
+        exact_match=options.exact_match,
+        message_type=options.message_type.value if options.message_type is not None else "both",
         color=normalize_optional_text(options.color),
         priority=options.priority,
     )
@@ -136,6 +142,8 @@ def build_pattern_edit_overrides(
     _set_choice_if_present(overrides, "sub_state", options.sub_state)
     _set_choice_if_present(overrides, "offline_state", options.offline_state)
     _set_if_present(overrides, "case_sensitive", options.case_sensitive)
+    _set_if_present(overrides, "exact_match", options.exact_match)
+    _set_choice_if_present(overrides, "message_type", options.message_type)
     _apply_color_override(overrides, color=normalized_color, clear_color=options.clear_color)
     _set_if_present(overrides, "priority", options.priority)
     return overrides

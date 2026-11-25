@@ -39,6 +39,7 @@ from src.services.twitch_runtime import (
     safe_get_twitch_user_by_id,
 )
 from src.utils.discord_embeds import ChannelEventAutoReplyEmbedRequest, build_channel_event_auto_reply_embed
+from .message_sender import AutoReplyMessageSender
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +77,7 @@ class ChannelEventAutoReplyService:
     tracking_notifier: TrackingNotificationSender
     token_refresh_skew_seconds: int
     localizer: Localizer = field(default_factory=Localizer.from_directory)
+    message_sender: AutoReplyMessageSender = field(default_factory=AutoReplyMessageSender)
 
     async def handle_channel_live_state_changed(
         self,
@@ -247,14 +249,16 @@ class ChannelEventAutoReplyService:
         thread = await self.thread_repository.get_by_thread_id(context.thread.thread_id)
         if thread is None or not thread.enabled:
             return None
-        sent_message_id = await self.twitch_api.send_chat_message(
+        sent_message_id, wire_message = await self.message_sender.send(
+            self.twitch_api,
             TwitchChatSendRequest(
                 access_token=account.access_token,
                 client_id=account.client_id,
                 sender_id=account.twitch_user_id,
                 broadcaster_id=metadata.event.twitch_channel_id,
                 message=rendered_message,
-            )
+            ),
+            bypass_duplicates=context.reply.bypass_duplicates,
         )
         sender_display_name = await self._resolve_account_display_name(account)
         await self.message_repository.save_bot_twitch_message(
@@ -262,7 +266,7 @@ class ChannelEventAutoReplyService:
                 metadata=metadata,
                 account=account,
                 message_id=sent_message_id,
-                content=rendered_message,
+                content=wire_message,
                 sender_display_name=sender_display_name,
             )
         )

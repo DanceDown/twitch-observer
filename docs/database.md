@@ -171,6 +171,8 @@ Important fields:
 - `regex`
 - `is_regex`
 - `case_sensitive`
+- `exact_match` (Boolean, defaults to false)
+- `message_type` (`both`, `normal`, `subscription`; defaults to `both`)
 - `channel_scope_mode`
 - `user_scope_mode`
 - `sub_state`
@@ -196,6 +198,7 @@ Important fields:
 
 - `reply_message`
 - `reply_as_reply`
+- `bypass_duplicates` (Boolean, defaults to false)
 - `disabled`
 
 There is at most one pattern reply per pattern.
@@ -229,6 +232,23 @@ Action types:
 - Twitch send-message auto-reply
 
 This is the source-driven counterpart to `reply`.
+
+The `bypass_duplicates` column is also stored on `adapter_event_action` for
+Twitch send-message actions. It has no effect on Discord notification actions.
+
+### Message-filter upgrade
+
+`2026-11-25-add-message-filters-and-reply-duplicates.sql` adds these columns with
+constant defaults and a message-type constraint. It preserves existing rows,
+IDs, scopes, replies, and enabled states; it does not reset data or rewrite
+existing patterns. The migration is idempotent and also works on a fresh schema.
+
+`build_core()` applies pending migrations transactionally before starting workers
+or connecting the Discord/IRC entrypoints. Deploy the code and restart only
+`app`; restarting PostgreSQL is unnecessary. The additive migration can also be
+applied before deploying the code while the old app is running. As with any
+`ALTER TABLE`, PostgreSQL briefly needs table locks, so an online migration can
+wait for existing transactions. Do not run multiple migration processes at once.
 
 ## Permissions and message history
 

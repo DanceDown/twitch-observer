@@ -29,6 +29,7 @@ from src.services.message_ingest_service import MessageIngestService
 from src.services.patterns import PatternCommandService, PatternTrackingService, ShowCommandService
 from src.services.permission_service import PermissionCommandService
 from src.services.replies import AutoReplyService, ChannelEventAutoReplyService, ReplyCommandService, ReplyEventConfiguration
+from src.services.replies.message_sender import AutoReplyMessageSender
 from src.services.runtime_coordinator import ApplicationRuntimeCoordinator
 from src.services.support_command_service import SupportCommandService
 from src.services.thread_lifecycle_service import ThreadLifecycleService
@@ -67,14 +68,16 @@ def build_services(core: ApplicationCore, gateways: ApplicationGateways) -> Appl
         pattern_repository=core.pattern_repository,
         compile_cache_size=core.config.twitch_pattern_compile_cache_size,
     )
+    reply_message_sender = AutoReplyMessageSender(cache_size=core.config.twitch_auto_reply_duplicate_cache_size)
     chat_processing = _build_chat_processing_services(
         core,
         runtime_coordinator=runtime_coordinator,
         matcher=shared_chat_matcher,
         message_ingest=message_ingest,
         user_directory_ingest=user_directory_ingest,
+        reply_message_sender=reply_message_sender,
     )
-    live_state = _build_live_state_services(core, runtime_coordinator=runtime_coordinator)
+    live_state = _build_live_state_services(core, runtime_coordinator=runtime_coordinator, reply_message_sender=reply_message_sender)
     return ApplicationServices(
         discord=discord_bundle,
         message_ingest=message_ingest,
@@ -278,6 +281,7 @@ def _build_discord_bundle(
 def _build_chat_processing_services(
     core: ApplicationCore,
     *,
+    reply_message_sender: AutoReplyMessageSender,
     runtime_coordinator: ApplicationRuntimeCoordinator,
     matcher: ChatPatternMatcher,
     message_ingest: MessageIngestService,
@@ -303,6 +307,7 @@ def _build_chat_processing_services(
         twitch_api=core.twitch_bundle,
         tracking_notifier=runtime_coordinator.tracking,
         account_notifier=runtime_coordinator.accounts,
+        message_sender=reply_message_sender,
         token_refresh_skew_seconds=core.config.twitch_account_token_refresh_skew_seconds,
         matcher=matcher,
         metadata_lookup_timeout_seconds=core.config.twitch_chat_metadata_lookup_timeout_seconds,
@@ -331,6 +336,7 @@ def _build_chat_processing_services(
 def _build_live_state_services(
     core: ApplicationCore,
     *,
+    reply_message_sender: AutoReplyMessageSender,
     runtime_coordinator: ApplicationRuntimeCoordinator,
 ) -> _LiveStateServices:
     live_state_persistence = ChannelLiveStatePersistenceService(channel_repository=core.channel_repository)
@@ -344,6 +350,7 @@ def _build_live_state_services(
         localizer=core.localizer,
     )
     channel_event_auto_reply = ChannelEventAutoReplyService(
+        message_sender=reply_message_sender,
         thread_repository=core.thread_repository,
         channel_repository=core.channel_repository,
         adapter_event_repository=core.adapter_event_repository,

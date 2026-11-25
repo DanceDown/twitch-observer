@@ -10,7 +10,13 @@ import discord
 import pytest
 
 from src.config import AppConfig
-from src.database.postgres import PostgresChannelRepository, PostgresDatabase, PostgresPatternRepository, PostgresThreadRepository
+from src.database.postgres import (
+    PostgresChannelRepository,
+    PostgresDatabase,
+    PostgresMigrationRunner,
+    PostgresPatternRepository,
+    PostgresThreadRepository,
+)
 from src.database.records import PatternCreate, PatternDefinition
 from src.entrypoints.discord.ui.patterns.basics_modal import PatternBasicsModal
 from src.entrypoints.discord.ui.patterns.context import PatternViewContext
@@ -52,6 +58,7 @@ async def test_editor_color_submission_persists_and_reopens(
     discord_channel_id = 900_000_000_000 + uuid4().int % 1_000_000_000
     localizer = Localizer.from_directory()
     try:
+        await PostgresMigrationRunner(database).apply_pending()
         thread = await thread_repository.create(owner_id=200, discord_channel_id=discord_channel_id)
         pattern = await pattern_repository.add_pattern(
             PatternCreate(

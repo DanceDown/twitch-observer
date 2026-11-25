@@ -8,7 +8,7 @@ from ..records import ReplyRecord
 from ..repositories import ReplyRepository
 from .database import PostgresDatabase
 
-ReplyRow = tuple[int, int, str, bool, bool]
+ReplyRow = tuple[int, int, str, bool, bool, bool]
 PatternIdRow = tuple[int]
 
 
@@ -23,7 +23,7 @@ class PostgresReplyRepository(ReplyRepository):
         async with self.database.read_cursor() as cursor:
             await cursor.execute(
                 """
-                SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                 FROM reply
                 WHERE thread_id = %s AND pattern_id = %s
                 """,
@@ -41,17 +41,18 @@ class PostgresReplyRepository(ReplyRepository):
         pattern_id: int,
         reply_message: str,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> ReplyRecord | None:
         """Insert an auto-reply when the pattern does not have one yet."""
         async with self.database.async_cursor() as cursor:
             await cursor.execute(
                 """
-                INSERT INTO reply (thread_id, pattern_id, reply_message, reply_as_reply, disabled)
-                VALUES (%s, %s, %s, %s, FALSE)
+                INSERT INTO reply (thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates)
+                VALUES (%s, %s, %s, %s, FALSE, %s)
                 ON CONFLICT (thread_id, pattern_id) DO NOTHING
-                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                 """,
-                (thread_id, pattern_id, reply_message, reply_as_reply),
+                (thread_id, pattern_id, reply_message, reply_as_reply, bypass_duplicates),
             )
             row = await cursor.fetchone()
         if row is None:
@@ -65,7 +66,7 @@ class PostgresReplyRepository(ReplyRepository):
                 """
                 DELETE FROM reply
                 WHERE thread_id = %s AND pattern_id = %s
-                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                 """,
                 (thread_id, pattern_id),
             )
@@ -82,7 +83,7 @@ class PostgresReplyRepository(ReplyRepository):
                 UPDATE reply
                 SET disabled = %s
                 WHERE thread_id = %s AND pattern_id = %s
-                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                RETURNING thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                 """,
                 (disabled, thread_id, pattern_id),
             )
@@ -97,7 +98,7 @@ class PostgresReplyRepository(ReplyRepository):
             if include_disabled:
                 await cursor.execute(
                     """
-                    SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                    SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                     FROM reply
                     WHERE thread_id = %s
                     ORDER BY pattern_id
@@ -107,7 +108,7 @@ class PostgresReplyRepository(ReplyRepository):
             else:
                 await cursor.execute(
                     """
-                    SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled
+                    SELECT thread_id, pattern_id, reply_message, reply_as_reply, disabled, bypass_duplicates
                     FROM reply
                     WHERE thread_id = %s AND disabled = FALSE
                     ORDER BY pattern_id
@@ -155,4 +156,5 @@ class PostgresReplyRepository(ReplyRepository):
             reply_message=row[2],
             reply_as_reply=row[3],
             disabled=row[4],
+            bypass_duplicates=row[5],
         )

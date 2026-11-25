@@ -60,6 +60,29 @@ This is the main runtime reference for the Twitch Observer.
    view data into this queue. Missing author colors are resolved there before
    sending, outside the shared chat workers.
 
+Personal `USERNOTICE` messages of type `sub` and `resub` share this pipeline with
+normal chat. Only their user-authored text becomes `content`; subscription metadata
+stays in the event tags for localized Discord headings. Notices without personal
+text and other system notices are ignored. Match seeds include `message_type`
+and `exact_match`, so the matcher applies the type filter before selecting the
+first matching rule per context. Subscriber badge filtering remains independent.
+Exact Match uses full-message matching for both escaped literals and regexes.
+Known trailing duplicate markers (`U+034F`, legacy `U+E0000`, and Unicode format
+characters) are removed only from the temporary matching view of the message.
+
+Pattern and event auto-replies share one `AutoReplyMessageSender`. It remembers
+the last successful wire text for each Twitch sender/broadcaster pair and uses
+a separate lock for each pair. With `bypass_duplicates` enabled, an identical
+consecutive message receives Chatterino's space-plus-`U+034F` suffix. This changes
+only the Twitch payload; the configured template and Discord reply preview stay
+readable, while bot-message history stores the actual sent text. Failed sends
+leave the last successful text unchanged. The LRU capacity is configured through
+`TWITCH_AUTO_REPLY_DUPLICATE_CACHE_SIZE`; active sends are never evicted, and
+inactive entries are pruned afterward. This memory resets on application restart
+and does not track messages sent manually or outside the bot.
+
+The suffix follows the [Chatterino implementation](https://github.com/Chatterino/chatterino2/blob/master/src/providers/twitch/TwitchChannel.cpp).
+
 ### Live-state flow
 
 1. `TwitchLiveMonitorService` periodically polls Helix `Get Streams` for all tracked channels.

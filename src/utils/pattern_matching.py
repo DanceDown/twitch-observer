@@ -11,6 +11,8 @@ from typing import Protocol
 
 from src.events.twitch_events import TwitchChatMessageEvent
 
+_DUPLICATE_SUFFIX_CHARACTERS = frozenset({"\u034f", "\U000e0000"})
+
 
 class PatternContentRule(Protocol):
     """Minimal rule shape needed for message-content pattern checks."""
@@ -18,6 +20,7 @@ class PatternContentRule(Protocol):
     regex: str
     is_regex: bool
     case_sensitive: bool
+    exact_match: bool
 
 
 @dataclass(slots=True)
@@ -36,15 +39,20 @@ class PatternCompileCache:
             self._compile_cached = self.compile_pattern
 
     @staticmethod
-    def compile_pattern(regex: str, *, is_regex: bool, case_sensitive: bool) -> re.Pattern[str]:
+    def compile_pattern(regex: str, *, is_regex: bool, case_sensitive: bool, exact_match: bool = False) -> re.Pattern[str]:
         """Compile a regex directly or wrap a plain word in word boundaries."""
         flags = 0 if case_sensitive else re.IGNORECASE
-        source = regex if is_regex else rf"\b{re.escape(regex)}\b"
+        source = regex if is_regex else (re.escape(regex) if exact_match else rf"\b{re.escape(regex)}\b")
         return re.compile(source, flags)
 
     def get(self, pattern: PatternContentRule) -> re.Pattern[str]:
         """Return a compiled pattern from cache when caching is enabled."""
-        return self._compile_cached(pattern.regex, is_regex=pattern.is_regex, case_sensitive=pattern.case_sensitive)
+        return self._compile_cached(
+            pattern.regex,
+            is_regex=pattern.is_regex,
+            case_sensitive=pattern.case_sensitive,
+            exact_match=getattr(pattern, "exact_match", False),
+        )
 
     def cache_info(self) -> object | None:
         """Expose LRU stats for diagnostics when the cache is enabled."""
@@ -67,9 +75,10 @@ def matches_pattern_content(
             pattern.regex,
             is_regex=pattern.is_regex,
             case_sensitive=pattern.case_sensitive,
+            exact_match=getattr(pattern, "exact_match", False),
         )
     )
-    return compiled.search(content) is not None
+    return (compiled.fullmatch(content) if getattr(pattern, "exact_match", False) else compiled.search(content)) is not None
 
 
 def normalize_message_content_for_pattern_matching(content: str) -> str:
@@ -77,7 +86,7 @@ def normalize_message_content_for_pattern_matching(content: str) -> str:
     end = len(content)
     while end > 0:
         char = content[end - 1]
-        if char.isspace() or unicodedata.category(char) == "Cf":
+        if char.isspace() or char in _DUPLICATE_SUFFIX_CHARACTERS or unicodedata.category(char) == "Cf":
             end -= 1
             continue
         break

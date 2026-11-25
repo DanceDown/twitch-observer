@@ -68,6 +68,12 @@ class ShowPatternSectionRenderer:
 
     async def _describe_details(self, pattern: PatternRecord, *, language: str) -> list[str]:
         details: list[str] = []
+        details.append(
+            self.localizer.text("show.pattern.exact_match", language=language, sources={"view": {"enabled": pattern.exact_match}})
+        )
+        details.append(
+            self.localizer.text("show.pattern.message_type", language=language, sources={"view": {"value": pattern.message_type}})
+        )
         channel_scope_text = await self._channel_scope_text(pattern, language=language)
         if channel_scope_text:
             details.append(

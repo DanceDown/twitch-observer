@@ -70,6 +70,19 @@ class PatternOptionsModal(discord.ui.Modal):
             ),
         )
         priority_default = "" if parent.state.priority is None else str(parent.state.priority)
+        self.message_type = discord.ui.Label(
+            text=parent.text("discord.pattern_ui.options.message_type_label"),
+            component=discord.ui.RadioGroup(
+                options=[
+                    discord.RadioGroupOption(
+                        label=parent.text(f"discord.pattern_ui.summary.message_type_{value}"),
+                        value=value,
+                        default=parent.state.message_type == value,
+                    )
+                    for value in ("both", "normal", "subscription")
+                ]
+            ),
+        )
         self.priority = discord.ui.TextInput(
             label=parent.text("discord.pattern_ui.options.priority_label"),
             placeholder=parent.text("discord.pattern_ui.options.priority_placeholder"),
@@ -78,6 +91,7 @@ class PatternOptionsModal(discord.ui.Modal):
         )
         self.add_item(self.sub_state)
         self.add_item(self.offline_state)
+        self.add_item(self.message_type)
         self.add_item(self.priority)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
@@ -85,6 +99,7 @@ class PatternOptionsModal(discord.ui.Modal):
         await defer_interaction_response(interaction)
         self._parent_view.state.sub_state = self.sub_state.component.value
         self._parent_view.state.offline_state = self.offline_state.component.value
+        self._parent_view.state.message_type = self.message_type.component.value
         normalized = self.priority.value.strip()
         if normalized:
             try:

@@ -100,7 +100,7 @@ def test_build_chat_message_event_normalizes_ctcp_action_payload() -> None:
     assert event.message_kind == "action"
 
 
-def test_build_chat_message_event_maps_usernotice_with_system_and_user_text() -> None:
+def test_build_chat_message_event_maps_personal_resub_text_without_system_prefix() -> None:
     raw_line = (
         "@badge-info=;badges=staff/1;color=#008000;display-name=ronni;emotes=;"
         "id=db25007f-7a18-43eb-9379-80131e44d633;login=ronni;msg-id=resub;"
@@ -118,13 +118,13 @@ def test_build_chat_message_event_maps_usernotice_with_system_and_user_text() ->
     assert event.message_kind == "usernotice"
     assert event.notice_type == "resub"
     assert event.system_message == "ronni has subscribed for 6 months!"
-    assert event.content == "ronni has subscribed for 6 months!\n\nGreat stream -- keep it up!"
+    assert event.content == "Great stream -- keep it up!"
     assert event.message_id == "db25007f-7a18-43eb-9379-80131e44d633"
     assert event.broadcaster_id == "12345678"
     assert event.author_id == "87654321"
 
 
-def test_build_chat_message_event_maps_usernotice_without_user_text_to_system_message() -> None:
+def test_build_chat_message_event_ignores_gift_notice_without_personal_text() -> None:
     raw_line = (
         "@badge-info=;badges=staff/1,premium/1;color=#0000FF;display-name=TWW2;emotes=;"
         "id=e9176cd8-5e22-4684-ad40-ce53c2561c5e;login=tww2;msg-id=subgift;"
@@ -136,13 +136,7 @@ def test_build_chat_message_event_maps_usernotice_without_user_text_to_system_me
 
     event = build_chat_message_event(parse_irc_message(raw_line))
 
-    assert event is not None
-    assert event.channel_login == "forstycup"
-    assert event.author_login == "tww2"
-    assert event.message_kind == "usernotice"
-    assert event.notice_type == "subgift"
-    assert event.system_message == "TWW2 gifted a Tier 1 sub to Mr_Woodchuck!"
-    assert event.content == "TWW2 gifted a Tier 1 sub to Mr_Woodchuck!"
+    assert event is None
 
 
 @pytest.mark.asyncio
@@ -176,7 +170,7 @@ async def test_twitch_irc_entrypoint_forwards_usernotice_to_pipeline() -> None:
     assert len(processor.messages) == 1
     assert processor.messages[0].message_kind == "usernotice"
     assert processor.messages[0].notice_type == "resub"
-    assert processor.messages[0].content == "ronni has subscribed for 6 months!\n\nGreat stream -- keep it up!"
+    assert processor.messages[0].content == "Great stream -- keep it up!"
 
 
 @pytest.mark.asyncio

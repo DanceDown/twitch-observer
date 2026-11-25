@@ -41,8 +41,9 @@ from src.services.twitch_runtime import (
 )
 
 from .command_support import ReplyCommandSupport
+from .message_sender import DUPLICATE_MESSAGE_SUFFIX, TWITCH_CHAT_MESSAGE_MAX_LENGTH
 
-TWITCH_CHAT_REPLY_MAX_LENGTH = 500
+TWITCH_CHAT_REPLY_MAX_LENGTH = TWITCH_CHAT_MESSAGE_MAX_LENGTH
 
 ReplyAction = Literal["add", "remove", "disable", "enable"]
 PatternReplyCommand = AddPatternReplyCommand | RemovePatternReplyCommand | SetPatternReplyEnabledCommand
@@ -199,6 +200,7 @@ async def _add_pattern_reply(context: _PatternActionContext) -> DiscordCommandRe
         command.message,
         empty_key="results.reply.pattern_add_empty_message",
         too_long_key="results.reply.pattern_add_message_too_long",
+        bypass_duplicates=command.bypass_duplicates,
         thread=context.thread,
         support=dependencies.support,
     )
@@ -214,10 +216,17 @@ async def _add_pattern_reply(context: _PatternActionContext) -> DiscordCommandRe
         pattern_id=context.pattern.pattern_id,
         reply_message=message,
         reply_as_reply=command.reply_as_reply,
+        bypass_duplicates=command.bypass_duplicates,
     )
     if created is None:
         raise _reply_add_missing()
-    return _pattern_result(context, "results.reply.added_pattern", created.reply_message, _pattern_reply_mode(context, created))
+    return _pattern_result(
+        context,
+        "results.reply.added_pattern",
+        created.reply_message,
+        _pattern_reply_mode(context, created),
+        bypass_duplicates=created.bypass_duplicates,
+    )
 
 
 async def _remove_pattern_reply(context: _PatternActionContext, existing_reply: ReplyRecord) -> DiscordCommandResult:
@@ -298,6 +307,7 @@ async def _add_event_reply(context: _EventActionContext) -> DiscordCommandResult
         command.message,
         empty_key="results.reply.event_add_empty_message",
         too_long_key="results.reply.event_add_message_too_long",
+        bypass_duplicates=command.bypass_duplicates,
         thread=context.thread,
         support=dependencies.support,
     )
@@ -306,8 +316,9 @@ async def _add_event_reply(context: _EventActionContext) -> DiscordCommandResult
         action_type=TWITCH_SEND_MESSAGE_ACTION,
         message_template=message,
         reply_as_reply=False,
+        bypass_duplicates=command.bypass_duplicates,
     )
-    return _event_result(context, "results.reply.added_event", created.message_template or "")
+    return _event_result(context, "results.reply.added_event", created.message_template or "", bypass_duplicates=created.bypass_duplicates)
 
 
 async def _remove_event_reply(
@@ -436,12 +447,14 @@ def _validated_reply_message(
     too_long_key: str,
     thread: ThreadRecord,
     support: ReplyCommandSupport,
+    bypass_duplicates: bool = False,
 ) -> str:
     normalized = message.strip()
     if not normalized:
         raise ValueError(support.text(empty_key, language=thread.language))
-    if len(normalized) > TWITCH_CHAT_REPLY_MAX_LENGTH:
-        raise ValueError(support.text(too_long_key, language=thread.language))
+    max_length = TWITCH_CHAT_REPLY_MAX_LENGTH - (len(DUPLICATE_MESSAGE_SUFFIX) if bypass_duplicates else 0)
+    if len(normalized) > max_length:
+        raise ValueError(support.text(too_long_key, language=thread.language, sources={"view": {"max_length": max_length}}))
     return normalized
 
 
@@ -450,11 +463,14 @@ def _pattern_result(
     key: str,
     message: str,
     mode: str | None = None,
+    *,
+    bypass_duplicates: bool = False,
 ) -> DiscordCommandResult:
     view: dict[str, object] = {
         "user_id": context.command.requester_id,
         "id": context.display_id,
         "message": message,
+        "bypass_duplicates": bypass_duplicates,
     }
     if mode is not None:
         view["mode"] = mode
@@ -472,6 +488,8 @@ def _event_result(
     context: _EventActionContext,
     key: str,
     message: str,
+    *,
+    bypass_duplicates: bool = False,
 ) -> DiscordCommandResult:
     return build_thread_result(
         context.dependencies.localizer,
@@ -486,6 +504,7 @@ def _event_result(
                 "login": context.channel_login,
                 "state": context.state_label,
                 "message": message,
+                "bypass_duplicates": bypass_duplicates,
             }
         },
     )

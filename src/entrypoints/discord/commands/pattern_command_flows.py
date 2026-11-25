@@ -108,6 +108,8 @@ async def open_ping_edit_flow(
                     sub_state=pattern.pattern.sub_state,
                     offline_state=pattern.pattern.offline_state,
                     case_sensitive=pattern.pattern.case_sensitive,
+                    exact_match=pattern.pattern.exact_match,
+                    message_type=pattern.pattern.message_type,
                     color=pattern.pattern.color,
                     priority=pattern.pattern.priority,
                 ),

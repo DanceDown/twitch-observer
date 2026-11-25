@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from src.database.connection import ChannelRepository, PatternRecord, PatternRepository, ThreadRecord, TrackedUserRepository
-from src.events.pattern_scopes import ChannelScopeMode, OfflineScope, SubscriptionScope, UserScopeMode
+from src.events.pattern_scopes import ChannelScopeMode, MessageTypeScope, OfflineScope, SubscriptionScope, UserScopeMode
 from src.gateways.twitch_api import TwitchUser
 from src.localization import Localizer
 from src.services.patterns.display_index import PatternDisplayIndexResolver
@@ -169,6 +169,12 @@ class PatternCommandSupport:
                 )
             )
         parts.append(
+            self.localizer.text(f"{key_prefix}.exact_match", language=language, sources={"view": {"enabled": pattern.exact_match}})
+        )
+        parts.append(
+            self.localizer.text(f"{key_prefix}.message_type", language=language, sources={"view": {"value": pattern.message_type}})
+        )
+        parts.append(
             self.localizer.text(
                 f"{key_prefix}.priority",
                 language=language,
@@ -188,6 +194,15 @@ class PatternCommandSupport:
         language = request.language
         key_prefix = request.key_prefix
         changes: list[str] = []
+        for attribute in ("exact_match", "message_type"):
+            if getattr(before, attribute) != getattr(after, attribute):
+                changes.append(
+                    self.localizer.text(
+                        f"{key_prefix}.{attribute}",
+                        language=language,
+                        sources={"view": {"before": getattr(before, attribute), "after": getattr(after, attribute)}},
+                    )
+                )
         if before.regex != after.regex:
             changes.append(
                 self.localizer.text(
@@ -370,6 +385,8 @@ class PatternCommandSupport:
         user_scope_mode: UserScopeMode,
         sub_state: SubscriptionScope,
         offline_state: OfflineScope,
+        message_type: MessageTypeScope = MessageTypeScope.BOTH,
+        exact_match: bool = False,
     ) -> int:
         """Estimate a sensible default priority from rule specificity."""
         priority = 0
@@ -388,5 +405,9 @@ class PatternCommandSupport:
         if sub_state is not SubscriptionScope.ALL:
             priority += 1
         if offline_state is not OfflineScope.BOTH:
+            priority += 1
+        if message_type is not MessageTypeScope.BOTH:
+            priority += 1
+        if exact_match:
             priority += 1
         return min(priority, PATTERN_PRIORITY_MAX)

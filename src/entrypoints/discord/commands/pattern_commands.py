@@ -6,7 +6,7 @@ import discord
 
 from src.entrypoints.discord.service_bundle import DiscordServiceBundle
 from src.events.commands import AddPatternCommand, EditPatternCommand
-from src.events.pattern_scopes import ChannelScopeMode, OfflineScope, SubscriptionScope, UserScopeMode
+from src.events.pattern_scopes import ChannelScopeMode, MessageTypeScope, OfflineScope, SubscriptionScope, UserScopeMode
 from src.events.ui_flow import UIFlowKind, UIFlowStep
 from src.localization import Localizer
 
@@ -74,6 +74,10 @@ def register_pattern_commands(
         )
         for scope in (OfflineScope.BOTH, OfflineScope.ONLINE, OfflineScope.OFFLINE)
     ]
+    message_type_choices = [
+        discord.app_commands.Choice(name=command_text(localizer, f"ping.choices.message_type.{scope.value}"), value=scope.value)
+        for scope in MessageTypeScope
+    ]
     context = PatternFlowContext(services=services, data_provider=ui_data_provider, localizer=localizer)
 
     @group.command(name="add", description=command_text(localizer, "ping.add.description"))
@@ -89,6 +93,8 @@ def register_pattern_commands(
             sub_state="ping.add.options.sub_state",
             offline_state="ping.add.options.offline_state",
             case_sensitive="ping.add.options.case_sensitive",
+            exact_match="ping.add.options.exact_match",
+            message_type="ping.add.options.message_type",
             color="ping.add.options.color",
             priority="ping.add.options.priority",
             disabled="ping.add.options.disabled",
@@ -99,6 +105,7 @@ def register_pattern_commands(
         user_scope_mode=user_scope_choices,
         sub_state=sub_state_choices,
         offline_state=offline_state_choices,
+        message_type=message_type_choices,
     )
     # discord.py derives slash-command options from the callback signature.
     async def ping_add(  # noqa: PLR0913
@@ -113,6 +120,8 @@ def register_pattern_commands(
         sub_state: discord.app_commands.Choice[str] | None = None,
         offline_state: discord.app_commands.Choice[str] | None = None,
         case_sensitive: bool = False,
+        exact_match: bool = False,
+        message_type: discord.app_commands.Choice[str] | None = None,
         color: str | None = None,
         priority: int | None = None,
         disabled: bool = False,
@@ -129,6 +138,8 @@ def register_pattern_commands(
                 sub_state=sub_state,
                 offline_state=offline_state,
                 case_sensitive=case_sensitive,
+                exact_match=exact_match,
+                message_type=message_type,
                 color=color,
                 priority=priority,
                 disabled=disabled,
@@ -150,6 +161,8 @@ def register_pattern_commands(
             sub_state="ping.edit.options.sub_state",
             offline_state="ping.edit.options.offline_state",
             case_sensitive="ping.edit.options.case_sensitive",
+            exact_match="ping.edit.options.exact_match",
+            message_type="ping.edit.options.message_type",
             color="ping.edit.options.color",
             clear_color="ping.edit.options.clear_color",
             priority="ping.edit.options.priority",
@@ -160,6 +173,7 @@ def register_pattern_commands(
         user_scope_mode=user_scope_choices,
         sub_state=sub_state_choices,
         offline_state=offline_state_choices,
+        message_type=message_type_choices,
     )
     # discord.py derives slash-command options from the callback signature.
     async def ping_edit(  # noqa: PLR0913
@@ -175,6 +189,8 @@ def register_pattern_commands(
         sub_state: discord.app_commands.Choice[str] | None = None,
         offline_state: discord.app_commands.Choice[str] | None = None,
         case_sensitive: bool | None = None,
+        exact_match: bool | None = None,
+        message_type: discord.app_commands.Choice[str] | None = None,
         color: str | None = None,
         clear_color: bool = False,
         priority: int | None = None,
@@ -192,6 +208,8 @@ def register_pattern_commands(
                 sub_state=sub_state,
                 offline_state=offline_state,
                 case_sensitive=case_sensitive,
+                exact_match=exact_match,
+                message_type=message_type,
                 color=color,
                 clear_color=clear_color,
                 priority=priority,
@@ -271,6 +289,8 @@ async def _handle_ping_add(
             sub_state=SubscriptionScope(options.sub_state.value if options.sub_state is not None else SubscriptionScope.ALL.value),
             offline_state=OfflineScope(options.offline_state.value if options.offline_state is not None else OfflineScope.BOTH.value),
             case_sensitive=options.case_sensitive,
+            exact_match=options.exact_match,
+            message_type=MessageTypeScope(options.message_type.value) if options.message_type is not None else MessageTypeScope.BOTH,
             color=normalize_optional_text(options.color),
             disabled=options.disabled,
             priority=options.priority,
@@ -323,6 +343,8 @@ async def _handle_ping_edit(
             sub_state=SubscriptionScope(options.sub_state.value) if options.sub_state is not None else None,
             offline_state=OfflineScope(options.offline_state.value) if options.offline_state is not None else None,
             case_sensitive=options.case_sensitive,
+            exact_match=options.exact_match,
+            message_type=MessageTypeScope(options.message_type.value) if options.message_type is not None else None,
             color=normalized_color,
             clear_color=options.clear_color,
             priority=options.priority,
@@ -347,6 +369,8 @@ def _has_ping_edit_changes(
             options.sub_state is not None,
             options.offline_state is not None,
             options.case_sensitive is not None,
+            options.exact_match is not None,
+            options.message_type is not None,
             options.color is not None,
             options.clear_color,
             options.priority is not None,

@@ -51,6 +51,10 @@ def test_action_commands_remove_open_subcommands_and_make_ui_entry_fields_option
     assert not _subcommand(ping_group, "remove").parameters[0].required
     assert not _subcommand(ping_group, "disable").parameters[0].required
     assert not _subcommand(ping_group, "enable").parameters[0].required
+    for action in ("add", "edit"):
+        parameters = {parameter.name: parameter for parameter in _subcommand(ping_group, action).parameters}
+        assert parameters["exact_match"].type is discord.AppCommandOptionType.boolean
+        assert {choice.value for choice in parameters["message_type"].choices} == {"both", "normal", "subscription"}
 
     reply_group = _group_command(tree, "reply")
     assert {command.name for command in reply_group.commands} == {"pattern", "event"}
@@ -62,6 +66,9 @@ def test_action_commands_remove_open_subcommands_and_make_ui_entry_fields_option
     assert not _subcommand(reply_event_group, "add").parameters[0].required
     assert not _subcommand(reply_event_group, "add").parameters[1].required
     assert not _subcommand(reply_event_group, "remove").parameters[0].required
+    for subgroup in (reply_pattern_group, reply_event_group):
+        parameters = {parameter.name: parameter for parameter in _subcommand(subgroup, "add").parameters}
+        assert parameters["bypass_duplicates"].type is discord.AppCommandOptionType.boolean
 
     liveping_group = _group_command(tree, "liveping")
     assert [command.name for command in liveping_group.commands] == ["add", "remove", "color"]

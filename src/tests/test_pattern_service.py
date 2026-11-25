@@ -128,6 +128,8 @@ class InMemoryPatternRepository(PatternRepository):
                 and pattern.offline_state == definition.offline_state
                 and pattern.is_regex == definition.is_regex
                 and pattern.case_sensitive == definition.case_sensitive
+                and pattern.exact_match == definition.exact_match
+                and pattern.message_type == definition.message_type
             ):
                 return pattern
         return None
@@ -146,6 +148,8 @@ class InMemoryPatternRepository(PatternRepository):
             offline_state=definition.offline_state,
             is_regex=definition.is_regex,
             case_sensitive=definition.case_sensitive,
+            exact_match=definition.exact_match,
+            message_type=definition.message_type,
             color=pattern.color,
             disabled=pattern.disabled,
             reply_message=None,
@@ -174,6 +178,8 @@ class InMemoryPatternRepository(PatternRepository):
                     offline_state=pattern.offline_state,
                     is_regex=pattern.is_regex,
                     case_sensitive=pattern.case_sensitive,
+                    exact_match=pattern.exact_match,
+                    message_type=pattern.message_type,
                     color=pattern.color,
                     disabled=disabled,
                     priority=pattern.priority,
@@ -221,6 +227,8 @@ class InMemoryPatternRepository(PatternRepository):
                     offline_state=definition.offline_state,
                     is_regex=definition.is_regex,
                     case_sensitive=definition.case_sensitive,
+                    exact_match=definition.exact_match,
+                    message_type=definition.message_type,
                     color=update.color,
                     disabled=pattern.disabled,
                     priority=update.priority,
@@ -627,7 +635,7 @@ def test_pattern_presenter_keeps_scope_links_clickable_in_added_summary() -> Non
         channel_repository=InMemoryChannelRepository(),
         pattern_repository=InMemoryPatternRepository(),
         twitch_api=FakeTwitchAPI(),
-        localizer=_scope_summary_localizer(),
+        localizer=Localizer.from_directory(),
     )
     pattern = PatternRecord(
         thread_id=1,

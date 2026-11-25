@@ -79,17 +79,19 @@ def _build_privmsg_event(message: IRCMessage) -> TwitchChatMessageEvent | None:
     )
 
 
-def _build_usernotice_event(message: IRCMessage) -> TwitchChatMessageEvent:
+def _build_usernotice_event(message: IRCMessage) -> TwitchChatMessageEvent | None:
     author_login = (message.tags.get("login") or _parse_prefix_nick(message.prefix)).lower()
     display_name = message.tags.get("display-name") or author_login
     user_text = None if message.trailing is None else _normalize_irc_chat_content(message.trailing)
+    if message.tags.get("msg-id") not in {"sub", "resub"} or not user_text or not user_text.strip():
+        return None
     system_message = message.tags.get("system-msg") or None
 
     return TwitchChatMessageEvent(
         channel_login=_parse_channel_login(message.params[0]),
         author_login=author_login,
         author_display_name=display_name,
-        content=_build_usernotice_content(system_message=system_message, user_text=user_text),
+        content=user_text,
         message_id=message.tags.get("id"),
         broadcaster_id=message.tags.get("room-id"),
         author_id=message.tags.get("user-id"),
@@ -148,10 +150,3 @@ def _resolve_privmsg_kind(content: str) -> str:
     if content.startswith("\x01ACTION ") and content.endswith("\x01"):
         return "action"
     return "privmsg"
-
-
-def _build_usernotice_content(*, system_message: str | None, user_text: str | None) -> str:
-    parts = [part for part in (system_message, user_text) if part]
-    if not parts:
-        return ""
-    return "\n\n".join(parts)

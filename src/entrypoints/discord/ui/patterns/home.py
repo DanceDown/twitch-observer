@@ -9,7 +9,7 @@ import discord
 from src.entrypoints.discord.helpers import defer_interaction_response
 from src.events.commands import AddPatternCommand, EditPatternCommand
 from src.events.discord_results import DiscordResultStyle
-from src.events.pattern_scopes import ChannelScopeMode, OfflineScope, SubscriptionScope, UserScopeMode
+from src.events.pattern_scopes import ChannelScopeMode, MessageTypeScope, OfflineScope, SubscriptionScope, UserScopeMode
 from src.events.ui_flow import UIFlowKind, UIFlowStep
 
 from ...dispatch import dispatch_add_pattern, dispatch_edit_pattern
@@ -63,6 +63,7 @@ class PatternHomeView(BaseFormView):
 
     def render_embed(self) -> discord.Embed:
         """Render the current editor state as a localized summary embed."""
+        result_key = "discord.pattern_ui.create_embed" if self.mode is PatternEditorMode.ADD else "discord.pattern_ui.edit_embed"
         lines = [
             self.text(
                 "discord.pattern_ui.summary.text",
@@ -124,6 +125,8 @@ class PatternHomeView(BaseFormView):
                     }
                 },
             ),
+            self.text(f"{result_key}.exact_match", sources={"view": {"enabled": self.state.exact_match}}),
+            self.text(f"{result_key}.message_type", sources={"view": {"value": self.state.message_type}}),
             self.text(
                 "discord.pattern_ui.summary.color",
                 sources={"view": {"value": self.state.color or self.text("discord.pattern_ui.summary.color_inherited")}},
@@ -253,6 +256,8 @@ class PatternHomeView(BaseFormView):
                     sub_state=SubscriptionScope(self.state.sub_state),
                     offline_state=OfflineScope(self.state.offline_state),
                     case_sensitive=self.state.case_sensitive,
+                    exact_match=self.state.exact_match,
+                    message_type=MessageTypeScope(self.state.message_type),
                     color=self.state.color,
                     disabled=False,
                     priority=self.state.priority,
@@ -274,6 +279,8 @@ class PatternHomeView(BaseFormView):
                     sub_state=SubscriptionScope(self.state.sub_state),
                     offline_state=OfflineScope(self.state.offline_state),
                     case_sensitive=self.state.case_sensitive,
+                    exact_match=self.state.exact_match,
+                    message_type=MessageTypeScope(self.state.message_type),
                     color=self.state.color,
                     clear_color=self.state.color is None,
                     priority=self.state.priority,

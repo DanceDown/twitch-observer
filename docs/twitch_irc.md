@@ -110,6 +110,14 @@ reply_parent_message_id=def456
 That normalized event is then passed directly into the chat processing
 pipeline.
 
+The adapter also accepts `USERNOTICE` events with `msg-id=sub` or `msg-id=resub`
+when they contain nonempty personal text. Their `content` is exclusively that
+text, without `system-msg`. The event retains `notice_type` and raw tags such as
+`msg-param-cumulative-months` for Discord's subscription heading. Gift-sub notices,
+raids, and subscription events without personal text are not chat messages for
+this pipeline. See [Ping settings](commands_reference.md#ping) for the independent
+message-type and subscriber filters.
+
 ## Anonymous login shape
 
 The anonymous adapter connects with a generated nick such as:

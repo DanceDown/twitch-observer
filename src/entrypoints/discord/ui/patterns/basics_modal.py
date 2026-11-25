@@ -53,7 +53,12 @@ class PatternBasicsModal(discord.ui.Modal):
                         label=parent.text("discord.pattern_ui.basics.case_sensitive_option"),
                         value="case_sensitive",
                         default=parent.state.case_sensitive,
-                    )
+                    ),
+                    discord.CheckboxGroupOption(
+                        label=parent.text("discord.pattern_ui.basics.exact_match_option"),
+                        value="exact_match",
+                        default=parent.state.exact_match,
+                    ),
                 ],
             ),
         )
@@ -74,6 +79,7 @@ class PatternBasicsModal(discord.ui.Modal):
         self._parent_view.state.pattern_text = self.pattern_text.value.strip()
         self._parent_view.state.is_regex = self.mode.component.value == "regex"
         self._parent_view.state.case_sensitive = "case_sensitive" in self.case_sensitive.component.values
+        self._parent_view.state.exact_match = "exact_match" in self.case_sensitive.component.values
         color_value = self.color.value.strip()
         self._parent_view.state.color = color_value or None
         await self._parent_view.rerender()

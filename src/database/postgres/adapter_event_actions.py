@@ -10,8 +10,8 @@ from ._utils import require_row
 from .adapter_events import PostgresAdapterEventRepository
 from .database import PostgresDatabase
 
-AdapterEventActionRow = tuple[int, str, str | None, bool, str | None, bool]
-AdapterEventActionWithEventRow = tuple[int, int, str, str, str, str, bool, int, str, str | None, bool, str | None, bool]
+AdapterEventActionRow = tuple[int, str, str | None, bool, str | None, bool, bool]
+AdapterEventActionWithEventRow = tuple[int, int, str, str, str, str, bool, int, str, str | None, bool, str | None, bool, bool]
 
 
 @dataclass(slots=True)
@@ -27,21 +27,23 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
         action_type: str,
         message_template: str | None,
         reply_as_reply: bool,
+        bypass_duplicates: bool = False,
     ) -> AdapterEventActionRecord:
         """Create, update, and re-enable one adapter-event action."""
         async with self.database.async_cursor() as cursor:
             await cursor.execute(
                 """
-                INSERT INTO adapter_event_action (event_id, action_type, message_template, reply_as_reply, color, disabled)
-                VALUES (%s, %s, %s, %s, NULL, FALSE)
+                INSERT INTO adapter_event_action (event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates)
+                VALUES (%s, %s, %s, %s, NULL, FALSE, %s)
                 ON CONFLICT (event_id, action_type)
                 DO UPDATE SET
                     message_template = EXCLUDED.message_template,
                     reply_as_reply = EXCLUDED.reply_as_reply,
+                    bypass_duplicates = EXCLUDED.bypass_duplicates,
                     disabled = FALSE
-                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled
+                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                 """,
-                (event_id, action_type, message_template, reply_as_reply),
+                (event_id, action_type, message_template, reply_as_reply, bypass_duplicates),
             )
             row = await cursor.fetchone()
         row = require_row(row, operation="adapter_event_action.upsert_action")
@@ -52,7 +54,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
         async with self.database.read_cursor() as cursor:
             await cursor.execute(
                 """
-                SELECT event_id, action_type, message_template, reply_as_reply, color, disabled
+                SELECT event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                 FROM adapter_event_action
                 WHERE event_id = %s AND action_type = %s
                 """,
@@ -70,7 +72,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
                 """
                 DELETE FROM adapter_event_action
                 WHERE event_id = %s AND action_type = %s
-                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled
+                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                 """,
                 (event_id, action_type),
             )
@@ -93,7 +95,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
                 UPDATE adapter_event_action
                 SET disabled = %s
                 WHERE event_id = %s AND action_type = %s
-                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled
+                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                 """,
                 (disabled, event_id, action_type),
             )
@@ -116,7 +118,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
                 UPDATE adapter_event_action
                 SET color = %s
                 WHERE event_id = %s AND action_type = %s
-                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled
+                RETURNING event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                 """,
                 (color, event_id, action_type),
             )
@@ -136,7 +138,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
             if include_disabled:
                 await cursor.execute(
                     """
-                    SELECT event_id, action_type, message_template, reply_as_reply, color, disabled
+                    SELECT event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                     FROM adapter_event_action
                     WHERE event_id = %s
                     ORDER BY action_type
@@ -146,7 +148,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
             else:
                 await cursor.execute(
                     """
-                    SELECT event_id, action_type, message_template, reply_as_reply, color, disabled
+                    SELECT event_id, action_type, message_template, reply_as_reply, color, disabled, bypass_duplicates
                     FROM adapter_event_action
                     WHERE event_id = %s AND disabled = FALSE
                     ORDER BY action_type
@@ -168,7 +170,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
                 await cursor.execute(
                     """
                     SELECT ae.event_id, ae.thread_id, ae.adapter_key, ae.subject_type, ae.subject_id, ae.event_key, ae.disabled,
-                           aea.event_id, aea.action_type, aea.message_template, aea.reply_as_reply, aea.color, aea.disabled
+                           aea.event_id, aea.action_type, aea.message_template, aea.reply_as_reply, aea.color, aea.disabled, aea.bypass_duplicates
                     FROM adapter_event ae
                     JOIN adapter_event_action aea ON aea.event_id = ae.event_id
                     WHERE ae.thread_id = %s
@@ -180,7 +182,7 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
                 await cursor.execute(
                     """
                     SELECT ae.event_id, ae.thread_id, ae.adapter_key, ae.subject_type, ae.subject_id, ae.event_key, ae.disabled,
-                           aea.event_id, aea.action_type, aea.message_template, aea.reply_as_reply, aea.color, aea.disabled
+                           aea.event_id, aea.action_type, aea.message_template, aea.reply_as_reply, aea.color, aea.disabled, aea.bypass_duplicates
                     FROM adapter_event ae
                     JOIN adapter_event_action aea ON aea.event_id = ae.event_id
                     WHERE ae.thread_id = %s
@@ -207,4 +209,5 @@ class PostgresAdapterEventActionRepository(AdapterEventActionRepository):
             reply_as_reply=bool(row[3]),
             color=None if row[4] is None else str(row[4]),
             disabled=bool(row[5]),
+            bypass_duplicates=bool(row[6]),
         )

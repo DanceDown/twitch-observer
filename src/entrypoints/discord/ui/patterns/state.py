@@ -39,3 +39,5 @@ class PatternFormState:
     case_sensitive: bool = False
     color: str | None = None
     priority: int | None = None
+    exact_match: bool = False
+    message_type: str = "both"

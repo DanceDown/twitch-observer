@@ -70,7 +70,11 @@ class ShowAutoRepliesRenderer:
             display_index = pattern_display_indices.get(pattern.pattern_id, pattern.pattern_id)
             rows.append(
                 self._build_pattern_reply_row(
-                    display_index=display_index, trigger_text=pattern.regex, reply_text=reply.reply_message, language=language
+                    display_index=display_index,
+                    trigger_text=pattern.regex,
+                    reply_text=reply.reply_message,
+                    bypass_duplicates=reply.bypass_duplicates,
+                    language=language,
                 )
             )
         for adapter_event, action in adapter_event_actions:
@@ -84,10 +88,13 @@ class ShowAutoRepliesRenderer:
             section_body=render_rows(self.localizer, "show.auto_replies", language=language, items=tuple(rows)),
         )
 
-    def _build_pattern_reply_row(self, *, display_index: int, trigger_text: str, reply_text: str, language: str) -> str:
+    def _build_pattern_reply_row(
+        self, *, display_index: int, trigger_text: str, reply_text: str, bypass_duplicates: bool, language: str
+    ) -> str:
         detail_items = (
             self.localizer.text("show.reply.trigger", language=language, sources={"view": {"text": trigger_text}}),
             self.localizer.text("show.reply.reply", language=language, sources={"view": {"text": reply_text}}),
+            self.localizer.text("show.reply.bypass_duplicates", language=language, sources={"view": {"enabled": bypass_duplicates}}),
         )
         return render_row(
             self.localizer,
@@ -126,6 +133,11 @@ class ShowAutoRepliesRenderer:
         ]
         if action.disabled:
             detail_items.append(self.localizer.text("show.event_reply.disabled", language=language))
+        detail_items.append(
+            self.localizer.text(
+                "show.event_reply.bypass_duplicates", language=language, sources={"view": {"enabled": action.bypass_duplicates}}
+            )
+        )
         return render_row(
             self.localizer,
             "show.event_reply",

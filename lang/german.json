@@ -664,11 +664,20 @@
       },
       "added_pattern": {
         "title": "Auto-Antwort hinzugefügt",
-        "body": "<@{RAW:view.user_id}> hat eine Auto-Antwort an Ping Nummer #`{CODE:view.id}` gehängt <a:yo:1497686448717959369>\nModus: `{CODE:view.mode}`\nNachricht: `{CODE:view.message}`",
+        "body": "<@{RAW:view.user_id}> hat eine Auto-Antwort an Ping Nummer #`{CODE:view.id}` gehängt <a:yo:1497686448717959369>\nModus: `{CODE:view.mode}`\nNachricht: `{CODE:view.message}`\nDuplikate umgehen: `{CODE:view.bypass_duplicates}`",
         "footer": "",
         "mode": {
           "message": "Normale Twitch-Nachricht",
           "reply": "Antwort auf die gematchte Nachricht"
+        },
+        "placeholders": {
+          "view.bypass_duplicates": {
+            "lookup": "results.reply.added_pattern.bypass_duplicates_values"
+          }
+        },
+        "bypass_duplicates_values": {
+          "true": "Ja",
+          "false": "Nein"
         }
       },
       "none_configured": {
@@ -710,8 +719,17 @@
       "unsupported_event": "Nur Live- und Offline-Events von beobachteten Twitch-Kanälen passen hier <:oopsie:1497720439810687006>",
       "added_event": {
         "title": "Auto-Antwort hinzugefügt",
-        "body": "<@{RAW:view.user_id}> hat eine Auto-Antwort für [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login}) bei `{CODE:view.state}` hinzugefügt <a:yo:1497686448717959369>\nNachricht: `{CODE:view.message}`",
-        "footer": ""
+        "body": "<@{RAW:view.user_id}> hat eine Auto-Antwort für [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login}) bei `{CODE:view.state}` hinzugefügt <a:yo:1497686448717959369>\nNachricht: `{CODE:view.message}`\nDuplikate umgehen: `{CODE:view.bypass_duplicates}`",
+        "footer": "",
+        "placeholders": {
+          "view.bypass_duplicates": {
+            "lookup": "results.reply.added_event.bypass_duplicates_values"
+          }
+        },
+        "bypass_duplicates_values": {
+          "true": "Ja",
+          "false": "Nein"
+        }
       },
       "none_configured_event": {
         "title": "Keine Auto-Antwort",
@@ -755,8 +773,8 @@
       },
       "pattern_add_empty_message": "Gib zuerst eine Antwort-Nachricht ein <:oopsie:1497720439810687006>",
       "event_add_empty_message": "Gib zuerst eine Antwort-Nachricht ein <:oopsie:1497720439810687006>",
-      "pattern_add_message_too_long": "Twitch-Nachrichten dürfen höchstens 500 Zeichen haben <a:OhNo:1497685055948980306>",
-      "event_add_message_too_long": "Twitch-Nachrichten dürfen höchstens 500 Zeichen haben <a:OhNo:1497685055948980306>",
+      "pattern_add_message_too_long": "Diese Antwort darf höchstens {view.max_length} Zeichen enthalten; Platz für die Duplikat-Umgehung ist dabei berücksichtigt <a:OhNo:1497685055948980306>",
+      "event_add_message_too_long": "Diese Event-Antwort darf höchstens {view.max_length} Zeichen enthalten; Platz für die Duplikat-Umgehung ist dabei berücksichtigt <a:OhNo:1497685055948980306>",
       "pattern_action_unsupported": "Diese Aktion wird nicht unterstützt <:oopsie:1497720439810687006>",
       "event_action_unsupported": "Diese Aktion wird nicht unterstützt <:oopsie:1497720439810687006>"
     },
@@ -1068,7 +1086,32 @@
           "case_sensitive_yes": "Groß-/Kleinschreibung: `Ja`",
           "case_sensitive_no": "Groß-/Kleinschreibung: `Nein`",
           "custom_color": "Eigene Farbe: `{CODE:view.color}`",
-          "priority": "Priorität: `{CODE:view.priority}`"
+          "priority": "Priorität: `{CODE:view.priority}`",
+          "exact_match": {
+            "template": "Ganze Nachricht: `{CODE:view.enabled}`",
+            "placeholders": {
+              "view.enabled": {
+                "lookup": "results.pattern.added_result.summary.exact_match.values_view_enabled"
+              }
+            },
+            "values_view_enabled": {
+              "true": "Ja",
+              "false": "Nein"
+            }
+          },
+          "message_type": {
+            "template": "Nachrichtentyp: `{CODE:view.value}`",
+            "placeholders": {
+              "view.value": {
+                "lookup": "results.pattern.added_result.summary.message_type.values_view_value"
+              }
+            },
+            "values_view_value": {
+              "both": "Beide",
+              "normal": "Nur normale Nachrichten",
+              "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
+            }
+          }
         }
       },
       "removed_result": {
@@ -1210,7 +1253,47 @@
           "case_sensitive": "Groß-/Kleinschreibung: von `{CODE:view.before}` zu `{CODE:view.after}`",
           "color": "Farbe: von `{CODE:view.before}` zu `{CODE:view.after}`",
           "priority": "Priorität: von `{CODE:view.before}` zu `{CODE:view.after}`",
-          "color_inherited": "Automatisch geerbt"
+          "color_inherited": "Automatisch geerbt",
+          "exact_match": {
+            "template": "Ganze Nachricht: `{CODE:view.before}` → `{CODE:view.after}`",
+            "placeholders": {
+              "view.before": {
+                "lookup": "results.pattern.updated_result.summary.exact_match.values_view_before"
+              },
+              "view.after": {
+                "lookup": "results.pattern.updated_result.summary.exact_match.values_view_after"
+              }
+            },
+            "values_view_before": {
+              "true": "Ja",
+              "false": "Nein"
+            },
+            "values_view_after": {
+              "true": "Ja",
+              "false": "Nein"
+            }
+          },
+          "message_type": {
+            "template": "Nachrichtentyp: `{CODE:view.before}` → `{CODE:view.after}`",
+            "placeholders": {
+              "view.before": {
+                "lookup": "results.pattern.updated_result.summary.message_type.values_view_before"
+              },
+              "view.after": {
+                "lookup": "results.pattern.updated_result.summary.message_type.values_view_after"
+              }
+            },
+            "values_view_before": {
+              "both": "Beide",
+              "normal": "Nur normale Nachrichten",
+              "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
+            },
+            "values_view_after": {
+              "both": "Beide",
+              "normal": "Nur normale Nachrichten",
+              "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
+            }
+          }
         }
       },
       "not_joined": {
@@ -1434,7 +1517,32 @@
         }
       },
       "section": "**Pings**\n{RAW:view.section_body}",
-      "empty": "Es sind noch keine Pings gespeichert <a:OhNo:1497685055948980306>"
+      "empty": "Es sind noch keine Pings gespeichert <a:OhNo:1497685055948980306>",
+      "exact_match": {
+        "template": "Ganze Nachricht: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.pattern.exact_match.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Ja",
+          "false": "Nein"
+        }
+      },
+      "message_type": {
+        "template": "Nachrichtentyp: `{CODE:view.value}`",
+        "placeholders": {
+          "view.value": {
+            "lookup": "show.pattern.message_type.values_view_value"
+          }
+        },
+        "values_view_value": {
+          "both": "Beide",
+          "normal": "Nur normale Nachrichten",
+          "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
+        }
+      }
     },
     "reply": {
       "line": "Ping #`{CODE:view.id}`",
@@ -1451,7 +1559,19 @@
           }
         }
       },
-      "row": "- {RAW:view.head}{RAW:view.details}"
+      "row": "- {RAW:view.head}{RAW:view.details}",
+      "bypass_duplicates": {
+        "template": "Duplikate umgehen: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.reply.bypass_duplicates.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Ja",
+          "false": "Nein"
+        }
+      }
     },
     "event_reply": {
       "line": "Event `{CODE:view.state}`",
@@ -1469,7 +1589,19 @@
           }
         }
       },
-      "row": "- {RAW:view.head}{RAW:view.details}"
+      "row": "- {RAW:view.head}{RAW:view.details}",
+      "bypass_duplicates": {
+        "template": "Duplikate umgehen: `{CODE:view.enabled}`",
+        "placeholders": {
+          "view.enabled": {
+            "lookup": "show.event_reply.bypass_duplicates.values_view_enabled"
+          }
+        },
+        "values_view_enabled": {
+          "true": "Ja",
+          "false": "Nein"
+        }
+      }
     },
     "account": {
       "linked": "Dieser Kanal ist mit [`{CODE:view.display_name}`](https://www.twitch.tv/{RAW:view.login}) verbunden",
@@ -1708,6 +1840,11 @@
             "both": "Live und offline",
             "online": "Nur live",
             "offline": "Nur offline"
+          },
+          "message_type": {
+            "both": "Beide",
+            "normal": "Nur normale Nachrichten",
+            "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
           }
         },
         "add": {
@@ -1724,7 +1861,9 @@
             "case_sensitive": "Groß-/Kleinschreibung beachten.",
             "color": "Hex-Farbe.",
             "priority": "Priorität von 0 bis 9.",
-            "disabled": "Deaktiviert erstellen."
+            "disabled": "Deaktiviert erstellen.",
+            "exact_match": "Die vollständige Nachricht muss übereinstimmen.",
+            "message_type": "Normale oder persönliche Sub-/Resub-Nachrichten filtern."
           }
         },
         "edit": {
@@ -1742,7 +1881,9 @@
             "case_sensitive": "Neue Groß-/Kleinschreibung-Einstellung.",
             "color": "Neue Hex-Farbe.",
             "clear_color": "Bestehende Farbe entfernen.",
-            "priority": "Neue Priorität von 0 bis 9."
+            "priority": "Neue Priorität von 0 bis 9.",
+            "exact_match": "Die vollständige Nachricht muss übereinstimmen.",
+            "message_type": "Normale oder persönliche Sub-/Resub-Nachrichten filtern."
           }
         },
         "remove": {
@@ -1773,7 +1914,8 @@
             "options": {
               "pattern_id": "Pattern-ID oder Anzeigenummer.",
               "message": "Antworttext.",
-              "reply_as_reply": "Als Twitch-Thread-Antwort senden."
+              "reply_as_reply": "Als Twitch-Thread-Antwort senden.",
+              "bypass_duplicates": "Direkt wiederholte identische Antworten ermöglichen."
             }
           },
           "remove": {
@@ -1801,7 +1943,8 @@
             "description": "Eine Auto-Antwort für ein Live- oder Offline-Event hinzufügen.",
             "options": {
               "event_id": "Adapter-Event-ID.",
-              "message": "Antworttext."
+              "message": "Antworttext.",
+              "bypass_duplicates": "Direkt wiederholte identische Antworten ermöglichen."
             }
           },
           "remove": {
@@ -1915,7 +2058,14 @@
     },
     "tracking_embed": {
       "footer_channel": "Kanal: {RAW:view.channel_name}",
-      "reply_field": "Antwort"
+      "reply_field": "Antwort",
+      "description": "{RAW:view.subscription_header}{RAW:view.content}",
+      "subscription": {
+        "sub": "**Sub-Nachricht**\n\n",
+        "resub": "**Resub-Nachricht**\n\n",
+        "sub_with_month": "**Sub-Nachricht · Monat {view.month}**\n\n",
+        "resub_with_month": "**Resub-Nachricht · Monat {view.month}**\n\n"
+      }
     },
     "channel_event_reply_embed": {
       "title": "",
@@ -2362,7 +2512,10 @@
         "sub_state_non_subs": "Nur Nicht-Abonnenten",
         "offline_state_both": "Online und offline",
         "offline_state_online": "Nur während live",
-        "offline_state_offline": "Nur während offline"
+        "offline_state_offline": "Nur während offline",
+        "message_type_both": "Beide",
+        "message_type_normal": "Nur normale Nachrichten",
+        "message_type_subscription": "Nur persönliche Sub-/Resub-Nachrichten"
       },
       "basics": {
         "title": "Ping-Grundlagen",
@@ -2370,10 +2523,11 @@
         "pattern_text_placeholder": "z. B. dein Name",
         "mode_label": "Wie soll es abgeglichen werden?",
         "extra_options_label": "Zusätzliche Optionen",
-        "extra_options_description": "Schalte das nur ein, wenn Groß- und Kleinschreibung wichtig sein soll.",
+        "extra_options_description": "Wähle Groß-/Kleinschreibung und ob die ganze Nachricht übereinstimmen muss.",
         "case_sensitive_option": "Groß-/Kleinschreibung beachten",
         "color_label": "Farbe",
-        "color_placeholder": "z. B. #9146FF"
+        "color_placeholder": "z. B. #9146FF",
+        "exact_match_option": "Ganze Nachricht"
       },
       "channels": {
         "title": "Wo soll es auslösen?",
@@ -2400,7 +2554,8 @@
         "sub_state_label": "Wer soll als Treffer zählen?",
         "offline_state_label": "Wann soll es auslösen?",
         "priority_label": "Priorität",
-        "priority_placeholder": "Leer lassen, um die Standardreihenfolge zu behalten"
+        "priority_placeholder": "Leer lassen, um die Standardreihenfolge zu behalten",
+        "message_type_label": "Nachrichtentyp"
       },
       "selection": {
         "choose_title": "Ping auswählen",
@@ -2468,6 +2623,31 @@
               "separator": "\n"
             }
           }
+        },
+        "exact_match": {
+          "template": "Ganze Nachricht: `{CODE:view.enabled}`",
+          "placeholders": {
+            "view.enabled": {
+              "lookup": "discord.pattern_ui.create_embed.exact_match.values_view_enabled"
+            }
+          },
+          "values_view_enabled": {
+            "true": "Ja",
+            "false": "Nein"
+          }
+        },
+        "message_type": {
+          "template": "Nachrichtentyp: `{CODE:view.value}`",
+          "placeholders": {
+            "view.value": {
+              "lookup": "discord.pattern_ui.create_embed.message_type.values_view_value"
+            }
+          },
+          "values_view_value": {
+            "both": "Beide",
+            "normal": "Nur normale Nachrichten",
+            "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
+          }
         }
       },
       "edit_embed": {
@@ -2480,6 +2660,31 @@
               "item_format": "{RAW:item}",
               "separator": "\n"
             }
+          }
+        },
+        "exact_match": {
+          "template": "Ganze Nachricht: `{CODE:view.enabled}`",
+          "placeholders": {
+            "view.enabled": {
+              "lookup": "discord.pattern_ui.edit_embed.exact_match.values_view_enabled"
+            }
+          },
+          "values_view_enabled": {
+            "true": "Ja",
+            "false": "Nein"
+          }
+        },
+        "message_type": {
+          "template": "Nachrichtentyp: `{CODE:view.value}`",
+          "placeholders": {
+            "view.value": {
+              "lookup": "discord.pattern_ui.edit_embed.message_type.values_view_value"
+            }
+          },
+          "values_view_value": {
+            "both": "Beide",
+            "normal": "Nur normale Nachrichten",
+            "subscription": "Nur persönliche Sub-/Resub-Nachrichten"
           }
         }
       }
@@ -2508,7 +2713,9 @@
         "mode_message": "Als normale Chat-Nachricht senden",
         "mode_reply": "Auf die gematchte Nachricht antworten",
         "example_name": "Name",
-        "untitled_pattern": "Unbenannter Ping"
+        "untitled_pattern": "Unbenannter Ping",
+        "bypass_duplicates_label": "Duplikate umgehen",
+        "bypass_duplicates_option": "Unsichtbares Zeichen bei identischer Wiederholung anhängen"
       },
       "event_add": {
         "title": "Event-Auto-Antwort hinzufügen",
@@ -2523,7 +2730,9 @@
           "live": "Live",
           "offline": "Offline"
         },
-        "event_label": "{view.channel} {view.state}"
+        "event_label": "{view.channel} {view.state}",
+        "bypass_duplicates_label": "Duplikate umgehen",
+        "bypass_duplicates_option": "Unsichtbares Zeichen bei identischer Wiederholung anhängen"
       },
       "action": {
         "remove_title": "Auto-Antwort entfernen",
