@@ -26,6 +26,7 @@ class DiscordEmbedSendRequest:
     max_attempts: int | None = None
     view: discord.ui.View | None = None
     allowed_mentions: discord.AllowedMentions | None = None
+    raise_on_failure: bool = False
 
 
 async def send_embed_with_retries(
@@ -89,6 +90,8 @@ async def _send_embed_with_retries(
                     attempt,
                     channel_id,
                 )
+                if request.raise_on_failure:
+                    raise
                 return False, None
             delay_seconds = float(attempt)
             logger.warning(

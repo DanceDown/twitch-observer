@@ -87,6 +87,7 @@ class PostgresThreadRepository(ThreadRepository):
     async def delete_by_discord_channel_id(self, discord_channel_id: int) -> ThreadRecord | None:
         """Delete channel-owned data and remove unused shared state and credentials."""
         async with self.database.async_transaction() as connection, connection.cursor() as cursor:
+            await cursor.execute("DELETE FROM discord_outbox WHERE discord_channel_id = %s", (discord_channel_id,))
             await cursor.execute("DELETE FROM twitch_device_flow WHERE discord_channel_id = %s", (discord_channel_id,))
             await cursor.execute("DELETE FROM support_ticket WHERE source_discord_channel_id = %s", (discord_channel_id,))
             await cursor.execute(

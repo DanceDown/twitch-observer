@@ -12,6 +12,7 @@ from .records import (
     ChannelRecord,
     ChatPatternCandidateRecord,
     ChatPatternSeedRecord,
+    DiscordOutboxRecord,
     PatternCreate,
     PatternExactQuery,
     PatternRecord,
@@ -32,6 +33,26 @@ from .records import (
     TwitchUserCacheUpsert,
     UserPermissionRecord,
 )
+
+
+class DiscordOutboxRepository:
+    """Persist Discord notifications until the transport acknowledges delivery."""
+
+    async def enqueue(self, discord_channel_id: int, embed: dict[str, object]) -> DiscordOutboxRecord:
+        """Store a prepared embed before attempting transport delivery."""
+        raise NotImplementedError
+
+    async def list_due(self, *, limit: int, discord_channel_id: int | None = None) -> list[DiscordOutboxRecord]:
+        """Return the due head of each pending channel queue."""
+        raise NotImplementedError
+
+    async def acknowledge(self, message_id: int) -> None:
+        """Remove a delivered notification."""
+        raise NotImplementedError
+
+    async def postpone(self, message_id: int, *, delay_seconds: float, error: str, failed: bool = False) -> None:
+        """Record an unsuccessful attempt, optionally requiring manual intervention."""
+        raise NotImplementedError
 
 
 class MessageRepository:

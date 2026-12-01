@@ -58,6 +58,8 @@ docker compose run --rm app pytest src/tests/test_write_service.py -q
 docker compose run --rm app pytest src/tests/test_permission_service.py -q
 docker compose run --rm app pytest src/tests/test_twitch_live_monitor_service.py -q
 docker compose run --rm app pytest src/tests/test_twitch_user_directory_service.py -q
+
+docker compose run --rm app pytest src/tests/test_cache_identity_concurrency.py src/tests/test_discord_outbox.py src/tests/test_discord_channel_cleanup.py -q
 docker compose run --rm app pytest src/tests/test_ui_flow_service.py -q
 docker compose run --rm app pytest src/tests/test_twitch_irc.py -q
 ```
@@ -126,6 +128,12 @@ delivery order is still preserved inside the same Discord target.
   - `src/tests/test_twitch_irc.py`
 - Twitch user cache directory behavior:
   - `src/tests/test_twitch_user_directory_service.py`
+  - `src/tests/test_cache_identity_concurrency.py` uses PostgreSQL to exercise
+    simultaneous normal chat/resub observations and competing IRC/API writes
+- Durable Discord delivery:
+  - `src/tests/test_discord_outbox.py` uses isolated PostgreSQL schemas to check
+    DNS failure recovery, replay after service recreation, channel ordering,
+    disconnected intake, cancellation, cleanup, and additive migration safety
 - UI flow guard (not-joined and permission gates):
   - `src/tests/test_ui_flow_service.py`
 - Manual `/write` behavior:

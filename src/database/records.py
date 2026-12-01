@@ -7,6 +7,15 @@ from datetime import datetime
 
 
 @dataclass(slots=True, frozen=True)
+class DiscordOutboxRecord:
+    """Prepared Discord embed waiting for successful delivery."""
+
+    message_id: int
+    discord_channel_id: int
+    embed: dict[str, object]
+
+
+@dataclass(slots=True, frozen=True)
 class ThreadRecord:
     """Persisted Discord channel configuration root."""
 

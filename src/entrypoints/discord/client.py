@@ -141,6 +141,13 @@ class ObserverDiscordClient(discord.Client):
                 await self._cleanup_unknown_channel(discord_channel_id)
             raise
 
+    async def send_persisted_embed(self, discord_channel_id: int, embed: discord.Embed) -> None:
+        """Make one attempt; the durable outbox owns later retries."""
+        await self._send_context_embed(
+            discord_channel_id,
+            request=DiscordEmbedSendRequest(embed=embed, purpose="persisted notification", max_attempts=1, raise_on_failure=True),
+        )
+
     async def set_status_text(self, text: str) -> None:
         """Update the bot's global Discord custom status text."""
         await self.change_presence(

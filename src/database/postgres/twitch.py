@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+import psycopg
 from psycopg.types.json import Jsonb
 
 from ..records import (
@@ -388,6 +389,13 @@ class PostgresTwitchUserCacheRepository(TwitchUserCacheRepository):
 
     database: PostgresDatabase
 
+    @staticmethod
+    async def _lock_identity_writes(cursor: psycopg.AsyncCursor) -> None:
+        """Serialize short identity transactions across IRC, API and batch writers."""
+        # Acquire in a separate statement so the following DELETE sees committed
+        # changes made by the previous writer after waiting for this lock.
+        await cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended('twitch_user_cache_identity', 0))")
+
     async def fill_missing_chat_colors(self, colors_by_id: dict[str, str]) -> tuple[TwitchUserCacheRecord, ...]:
         """Fill unknown chat colors in one query while preserving concurrent IRC updates."""
         if not colors_by_id:
@@ -456,6 +464,7 @@ class PostgresTwitchUserCacheRepository(TwitchUserCacheRepository):
         normalized_login = twitch_login.strip().lower()
         normalized_chat_color = self._normalize_chat_color(chat_color)
         async with self.database.async_cursor() as cursor:
+            await self._lock_identity_writes(cursor)
             await cursor.execute(
                 """
                 DELETE FROM twitch_user_cache
@@ -518,6 +527,7 @@ class PostgresTwitchUserCacheRepository(TwitchUserCacheRepository):
         normalized_display_name = (display_name or "").strip() or None
         normalized_chat_color = self._normalize_chat_color(chat_color)
         async with self.database.async_cursor() as cursor:
+            await self._lock_identity_writes(cursor)
             await cursor.execute(
                 """
                 DELETE FROM twitch_user_cache
@@ -585,6 +595,7 @@ class PostgresTwitchUserCacheRepository(TwitchUserCacheRepository):
         if not records:
             return
         async with self.database.async_transaction() as connection, connection.cursor() as cursor:
+            await self._lock_identity_writes(cursor)
             deduplicated = {}
             for twitch_user_id, twitch_login, display_name, profile_image_url, chat_color in records:
                 deduplicated[twitch_user_id] = (

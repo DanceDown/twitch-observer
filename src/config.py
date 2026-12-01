@@ -118,6 +118,16 @@ class AppConfig:
     discord_presence_message_limit: int = field(default_factory=lambda: _get_int("DISCORD_PRESENCE_MESSAGE_LIMIT", "50"))
     discord_presence_max_status_length: int = field(default_factory=lambda: _get_int("DISCORD_PRESENCE_MAX_STATUS_LENGTH", "120"))
     discord_delivery_max_attempts: int = field(default_factory=get_discord_delivery_max_attempts)
+    discord_outbox_poll_interval_seconds: float = field(
+        default_factory=lambda: max(0.1, _get_float("DISCORD_OUTBOX_POLL_INTERVAL_SECONDS", "0.5"))
+    )
+    discord_outbox_retry_delay_seconds: float = field(
+        default_factory=lambda: max(0.1, _get_float("DISCORD_OUTBOX_RETRY_DELAY_SECONDS", "30"))
+    )
+    discord_outbox_send_timeout_seconds: float = field(
+        default_factory=lambda: max(0.1, _get_float("DISCORD_OUTBOX_SEND_TIMEOUT_SECONDS", "15"))
+    )
+    discord_outbox_batch_size: int = field(default_factory=lambda: max(1, _get_int("DISCORD_OUTBOX_BATCH_SIZE", "20")))
     support_discord_channel_id: int | None = field(
         default_factory=lambda: int(value) if (value := os.getenv("SUPPORT_DISCORD_CHANNEL_ID", "").strip()) else None
     )

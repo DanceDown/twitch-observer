@@ -9,10 +9,14 @@ import aiohttp
 import discord
 
 from src.config import AppConfig
+from src.database.records import DiscordOutboxRecord
+from src.database.repositories import DiscordOutboxRepository
 from src.events.discord_results import DiscordCommandResult
 from src.localization import Localizer
+from src.services.discord_outbox_service import DiscordOutboxService, PermanentDiscordDeliveryError
 from src.services.discord_presence_service import DiscordPresenceStatusSender
 from src.services.patterns import TrackingNotificationSender
+from src.utils.discord_embeds import build_result_embed
 
 from .client import ObserverDiscordClient
 from .service_bundle import DiscordServiceBundle
@@ -31,6 +35,7 @@ class DiscordEntrypoint(TrackingNotificationSender, DiscordPresenceStatusSender)
         *,
         ui_data_provider: DiscordUIDataProvider,
         localizer: Localizer,
+        outbox_repository: DiscordOutboxRepository,
     ) -> None:
         """Create the entrypoint wrapper around the concrete Discord client."""
         self._config = config
@@ -40,16 +45,29 @@ class DiscordEntrypoint(TrackingNotificationSender, DiscordPresenceStatusSender)
             ui_data_provider=ui_data_provider,
             localizer=localizer,
         )
+        self._outbox = DiscordOutboxService(
+            repository=outbox_repository,
+            sender=self,
+            poll_interval_seconds=config.discord_outbox_poll_interval_seconds,
+            retry_delay_seconds=config.discord_outbox_retry_delay_seconds,
+            send_timeout_seconds=config.discord_outbox_send_timeout_seconds,
+            batch_size=config.discord_outbox_batch_size,
+        )
 
     async def start(self) -> None:
         """Connect the Discord bot if a token is configured."""
         if not self._config.discord_bot_token:
             logger.info("No Discord bot token configured; the Discord entrypoint is disabled.")
             return
-        await self._client.start(self._config.discord_bot_token)
+        await self._outbox.start()
+        try:
+            await self._client.start(self._config.discord_bot_token)
+        finally:
+            await self._outbox.stop()
 
     async def stop(self) -> None:
         """Close the Discord client."""
+        await self._outbox.stop()
         if not self._client.is_closed():
             await self._client.close()
 
@@ -61,12 +79,28 @@ class DiscordEntrypoint(TrackingNotificationSender, DiscordPresenceStatusSender)
         channel_login: str | None = None,
         thread_id: int | None = None,
     ) -> None:
-        """Send a tracking embed through the Discord client."""
-        _ = thread_id
-        if not self._config.discord_bot_token or not self._client.is_ready():
+        """Persist a prepared tracking embed before trying Discord delivery."""
+        _ = thread_id, channel_login
+        if not self._config.discord_bot_token:
             return
-        with suppress(discord.HTTPException, aiohttp.ClientError, TimeoutError, OSError):
-            await self._client.send_tracking_embed(discord_channel_id, embed, channel_login=channel_login)
+        await self._outbox.submit(discord_channel_id, embed.to_dict())
+
+    def is_delivery_ready(self) -> bool:
+        """Expose connection readiness without making an existence request."""
+        return bool(self._config.discord_bot_token) and self._client.is_ready()
+
+    async def deliver_discord_message(self, message: DiscordOutboxRecord) -> None:
+        """Translate Discord transport failures for the durable queue."""
+        if not self.is_delivery_ready():
+            raise ConnectionError("Discord is reconnecting.")
+        try:
+            await self._client.send_persisted_embed(message.discord_channel_id, discord.Embed.from_dict(message.embed))
+        except discord.NotFound as error:
+            raise PermanentDiscordDeliveryError(str(error)) from error
+        except discord.HTTPException as error:
+            if error.status == 400:
+                raise PermanentDiscordDeliveryError(str(error)) from error
+            raise
 
     async def send_account_result(
         self,
@@ -74,22 +108,20 @@ class DiscordEntrypoint(TrackingNotificationSender, DiscordPresenceStatusSender)
         discord_channel_id: int | None,
         result: DiscordCommandResult,
     ) -> None:
-        """Send a Twitch account status update to the originating channel, with DM fallback."""
-        if not self._config.discord_bot_token or not self._client.is_ready():
+        """Queue account updates for their source channel, or DM when no channel exists."""
+        if not self._config.discord_bot_token:
             return
         if discord_channel_id is not None:
-            with suppress(discord.HTTPException, discord.Forbidden):
-                await self._client.send_channel_result(discord_channel_id, result)
-                return
+            await self.send_channel_result(discord_channel_id, result)
+            return
         with suppress(discord.HTTPException, discord.Forbidden):
             await self._client.send_user_result(discord_user_id, result)
 
     async def send_channel_result(self, discord_channel_id: int, result: DiscordCommandResult) -> None:
-        """Send a result embed to one Discord channel when possible."""
-        if not self._config.discord_bot_token or not self._client.is_ready():
+        """Persist a runtime result for immediate or later Discord delivery."""
+        if not self._config.discord_bot_token:
             return
-        with suppress(discord.HTTPException, discord.Forbidden):
-            await self._client.send_channel_result(discord_channel_id, result)
+        await self._outbox.submit(discord_channel_id, build_result_embed(result).to_dict())
 
     async def set_status_text(self, text: str) -> None:
         """Update the bot's visible global Discord custom status."""

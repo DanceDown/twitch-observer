@@ -7,6 +7,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 
+from src.database.postgres import PostgresDiscordOutboxRepository
 from src.entrypoints.discord import DiscordEntrypoint
 from src.entrypoints.discord.ui_data import DiscordUIDataProvider
 from src.entrypoints.twitch_irc import TwitchIRCEntrypoint
@@ -32,6 +33,7 @@ def build_entrypoints(
         services=services.discord,
         ui_data_provider=DiscordUIDataProvider(queries=services.ui_queries),
         localizer=core.localizer,
+        outbox_repository=PostgresDiscordOutboxRepository(core.database),
     )
     services.runtime_coordinator.bind_discord(discord_entrypoint)
     twitch_irc_entrypoint = TwitchIRCEntrypoint(gateways.twitch_irc, message_processor=services.chat_pipeline)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import socket
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -103,6 +104,18 @@ async def test_delivery_preserves_unknown_channel_error_when_cleanup_fails() -> 
     with pytest.raises(discord.NotFound):
         await client.send_tracking_embed(10, discord.Embed())
     client._services.thread.handle_deleted_discord_channel.assert_awaited_once_with(10)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error", [socket.gaierror(-2, "DNS unavailable"), aiohttp.ServerDisconnectedError(), TimeoutError()])
+async def test_persisted_delivery_propagates_network_errors_to_outbox(error: Exception) -> None:
+    client = _client()
+    target = _mock_target(client, error=error)
+    with pytest.raises(type(error)):
+        await client.send_persisted_embed(10, discord.Embed())
+    target.send.assert_awaited_once()
+    client.fetch_channel.assert_not_awaited()
+    client._services.thread.handle_deleted_discord_channel.assert_not_awaited()
 
 
 @pytest.mark.asyncio

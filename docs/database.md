@@ -40,8 +40,8 @@ Most other tables hang off `thread_id`.
 
 Deleting a context cascades to its subscriptions, tracked users, patterns and
 scopes, replies, adapter events/actions, permissions, and message associations.
-The repository also removes its pending device flow and source-context support
-tickets in the same transaction. Its linked Twitch account and global channel
+The repository also removes its pending device flow, source-context support
+tickets, and Discord outbox rows in the same transaction. Its linked Twitch account and global channel
 state are deleted only when no remaining context references them. Shared message
 history and Twitch user metadata are retained. See
 [Deleted Discord contexts](architecture.md#deleted-discord-contexts) for detection
@@ -276,6 +276,49 @@ inspection/debug flows.
 
 `thread_message_match` links matched messages back to threads. It is indexed by
 `message_id` for reply lookup and cleanup paths.
+
+## Durable Discord delivery
+
+### `discord_outbox`
+
+Stores prepared embeds for tracking and channel-bound runtime notifications:
+
+- `message_id`: queue order and delivery acknowledgement key
+- `discord_channel_id`: destination channel, thread, or existing DM channel
+- `embed`: complete Discord embed JSON, preserved across retries
+- `created_at`, `next_attempt_at`: creation and retry scheduling
+- `attempts`, `last_error`: failed-attempt count and most recent failure
+- `failed`: permanent failure excluded from automatic retries
+
+Partial indexes select due work and the oldest pending message per destination.
+Successful delivery deletes the row. Transient failures remain pending without a
+retry limit or automatic expiry. Failed rows remain available for inspection;
+removing a Discord context deletes both its pending and failed rows. The target
+ID has no foreign key because runtime notifications can address an existing
+channel without a joined configuration root.
+
+To inspect an outage backlog without reading message contents:
+
+```sql
+SELECT message_id, discord_channel_id, created_at, next_attempt_at,
+       attempts, failed, last_error
+FROM discord_outbox
+ORDER BY message_id;
+```
+
+After correcting a permanently invalid payload or destination, an operator can
+make an inspected row eligible again with `failed = FALSE` and
+`next_attempt_at = NOW()`. Uncorrected invalid rows will fail again. See
+[Durable Discord notifications](architecture.md#durable-discord-notifications)
+for retry configuration and delivery guarantees.
+
+`2026-12-01-add-discord-outbox.sql` adds only this table and its indexes. It
+does not rewrite or remove existing data. App startup applies it before workers
+start; deploy the code and restart/recreate only `app`. PostgreSQL does not need
+a restart. It can also be applied while the previous app version is running.
+When changing environment variables in `.env`, use `docker compose up -d app`
+to recreate the container; `docker compose restart app` retains its existing
+environment.
 
 ## Support tickets
 

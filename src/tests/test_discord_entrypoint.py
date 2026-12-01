@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import aiohttp
+import discord
 import pytest
 
 from src.entrypoints.discord.entrypoint import DiscordEntrypoint
@@ -66,9 +68,13 @@ async def test_discord_entrypoint_updates_presence_when_client_is_ready() -> Non
 
 
 @pytest.mark.asyncio
-async def test_discord_entrypoint_ignores_tracking_update_during_transient_disconnect() -> None:
+async def test_discord_entrypoint_persists_tracking_update_while_disconnected() -> None:
     entrypoint = object.__new__(DiscordEntrypoint)
     entrypoint._config = SimpleNamespace(discord_bot_token="token")
     entrypoint._client = _RaisingTrackingClient()
+    entrypoint._client.is_ready = lambda: False
+    entrypoint._outbox = SimpleNamespace(submit=AsyncMock())
 
-    await entrypoint.send_tracking_embed(123, object())
+    embed = discord.Embed(description="queued")
+    await entrypoint.send_tracking_embed(123, embed)
+    entrypoint._outbox.submit.assert_awaited_once_with(123, embed.to_dict())

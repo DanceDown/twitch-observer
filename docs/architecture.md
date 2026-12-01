@@ -59,6 +59,9 @@ This is the main runtime reference for the Twitch Observer.
    block other channels. Tracking and pattern auto-reply notifications carry their
    view data into this queue. Missing author colors are resolved there before
    sending, outside the shared chat workers.
+8. The Discord entrypoint persists each prepared tracking embed in
+   `discord_outbox` before its first send. `DiscordOutboxService` handles later
+   delivery attempts independently of the in-memory preparation queue.
 
 Personal `USERNOTICE` messages of type `sub` and `resub` share this pipeline with
 normal chat. Only their user-authored text becomes `content`; subscription metadata
@@ -108,6 +111,37 @@ The suffix follows the [Chatterino implementation](https://github.com/Chatterino
 Read-only Discord UI flows use `DiscordUIQueryBundle` query services instead of
 reading repositories directly from the Discord adapter.
 
+### Durable Discord notifications
+
+Prepared tracking embeds and channel-bound runtime results (including live-state
+and account updates) are stored before sending. Disconnects, DNS failures,
+timeouts, and temporary HTTP errors leave them in PostgreSQL for later delivery,
+including after an app restart. Successful sends delete their queue rows.
+Pending messages retain FIFO order per Discord channel; other targets can send
+concurrently. Messages are stored even while the Discord client is reconnecting.
+
+The worker checks PostgreSQL, not Discord channel existence. Its settings are
+listed in `.env.example`:
+
+- `DISCORD_OUTBOX_POLL_INTERVAL_SECONDS`: delay between database retry passes
+- `DISCORD_OUTBOX_RETRY_DELAY_SECONDS`: delay after a failed attempt
+- `DISCORD_OUTBOX_SEND_TIMEOUT_SECONDS`: maximum duration of a send attempt
+- `DISCORD_OUTBOX_BATCH_SIZE`: maximum channel heads attempted in one pass
+
+Each outbox delivery makes one transport attempt; `DISCORD_DELIVERY_MAX_ATTEMPTS`
+continues to control the existing direct interaction/support delivery helpers.
+Permission failures remain pending so delivery can recover when access returns.
+Invalid payloads (HTTP 400) and missing targets (HTTP 404) are marked failed for
+inspection instead of being retried indefinitely. Unknown Channel also triggers
+the context cleanup below, which removes that target's queued rows.
+
+This minimal outbox assumes one running app instance. Delivery is at least once:
+if Discord accepts a message but the response or database acknowledgement is
+lost, a later attempt can duplicate it. PostgreSQL must be available to enqueue
+new notifications. Work still waiting for metadata/color preparation is not yet
+durable; interaction responses, support button workflows, direct user DMs, and
+Twitch writes do not use this queue.
+
 ### Deleted Discord contexts
 
 Tracking and runtime-result delivery send directly to their Discord target,
@@ -126,7 +160,8 @@ sending may already have been sent before cleanup runs.
 
 Cleanup deletes the context and dependent configuration in one database
 transaction, including patterns, replies, event actions, permissions, message
-associations, pending logins, and source-context support tickets. Linked Twitch
+associations, pending logins, source-context support tickets, and queued Discord
+notifications. Linked Twitch
 credentials and live-state rows are removed only when no other context uses
 them. Shared Twitch messages and user metadata remain available to other
 contexts. The service wakes the live monitor and leaves unused IRC channels.
@@ -224,6 +259,11 @@ It uses:
 IRC metadata updates login and display-name information without a Helix call.
 Repeated identical IRC metadata is skipped in memory to avoid writing the same
 cache row for every chat message.
+The IRC, individual API, and batch API identity writers share a short PostgreSQL
+transaction advisory lock. It serializes login reassignment and the following
+upsert, preventing races between the unique user-ID and login constraints even
+when parallel messages describe the same user. The lock covers database writes
+only; no Helix call runs while it is held. Color-only updates do not need it.
 Parallel cache misses for the same user are deduplicated in-process so only one
 Helix lookup runs per key at a time. Profile images and users without recent IRC
 chat color still require Helix metadata refreshes.
@@ -299,14 +339,14 @@ are stored in `TWITCH_MESSAGE_WRITE_SPOOL_PATH` and replayed on the next start.
 
 ## Persistence runtime
 
-`PostgresDatabase` uses a small synchronous connection pool with:
+`PostgresDatabase` uses a small asynchronous connection pool with:
 
 - a hard cap on total active plus idle connections
-- blocking acquire semantics
+- asynchronous acquire semantics
 - a configurable acquire timeout that raises an internal technical failure when exhausted
 
-This keeps repository access bounded even though the app still uses synchronous
-PostgreSQL drivers.
+This keeps repository access bounded without blocking the event loop while
+waiting for database I/O.
 
 At startup, `build_core()` opens the pool, applies ordered SQL migrations from
 `src/database/migrations/`, and only then wires repositories and services.

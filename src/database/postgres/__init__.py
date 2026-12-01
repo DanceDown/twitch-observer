@@ -3,6 +3,7 @@
 from .adapter_event_actions import PostgresAdapterEventActionRepository
 from .adapter_events import PostgresAdapterEventRepository
 from .database import PostgresDatabase
+from .discord_outbox import PostgresDiscordOutboxRepository
 from .messaging import PostgresMessageRepository
 from .migrations import PostgresMigrationRunner
 from .patterns import PostgresPatternRepository
@@ -25,6 +26,7 @@ __all__ = [
     "PostgresAdapterEventRepository",
     "PostgresChannelRepository",
     "PostgresDatabase",
+    "PostgresDiscordOutboxRepository",
     "PostgresMessageRepository",
     "PostgresMigrationRunner",
     "PostgresPatternRepository",
